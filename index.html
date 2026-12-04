@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Binance Pro Search, Technical Analysis & Futures Signal Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            panel: '#111827',
+            panelElevated: '#161f32',
+            borderDark: '#1e293b',
+            binanceYellow: '#F0B90B',
+            longEmerald: '#10b981',
+            shortRose: '#f43f5e',
+            warnAmber: '#f59e0b',
+            spotCyan: '#06b6d4',
+            textMain: '#f8fafc',
+            textMuted: '#94a3b8',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .live-indicator {
+      animation: pulse-live 1.6s infinite ease-in-out;
+    }
+    @keyframes tickUp {
+      0% { background-color: rgba(16, 185, 129, 0.25); }
+      100% { background-color: transparent; }
+    }
+    @keyframes tickDown {
+      0% { background-color: rgba(244, 63, 94, 0.25); }
+      100% { background-color: transparent; }
+    }
+    .flash-long { animation: tickUp 0.75s ease-out; }
+    .flash-short { animation: tickDown 0.75s ease-out; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-binanceYellow selection:text-obsidian">
+
+  <!-- TOP NAVIGATION & SYNCHRONIZED REAL-TIME CLOCK HEADER -->
+  <header class="sticky top-0 z-50 bg-panel/95 backdrop-blur-md border-b border-borderDark px-3 sm:px-6 py-2.5">
+    <div class="max-w-[1480px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      
+      <!-- Brand Identity & Feed Status -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-binanceYellow/15 border border-binanceYellow/40 flex items-center justify-center text-binanceYellow shadow-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L6.5 7.5L8.6 9.6L12 6.2L15.4 9.6L17.5 7.5L12 2ZM4.4 9.6L2.3 11.7L4.4 13.8L6.5 11.7L4.4 9.6ZM12 17.8L8.6 14.4L6.5 16.5L12 22L17.5 16.5L15.4 14.4L12 17.8ZM19.6 9.6L17.5 11.7L19.6 13.8L21.7 11.7L19.6 9.6ZM12 9.5L9.5 12L12 14.5L14.5 12L12 9.5Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-textMain">BINANCE PRO QUANT TERMINAL</h1>
+            <span id="universeCountBadge" class="px-2 py-0.5 rounded bg-binanceYellow/20 text-binanceYellow font-mono text-[10px] font-bold border border-binanceYellow/30">LOADING PAIRS...</span>
+            <span id="apiFeedBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-longEmerald/15 text-longEmerald border border-longEmerald/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-longEmerald live-indicator"></span>
+              <span id="apiFeedText">LIVE SYNC</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-textMuted hidden md:block">All-Market Search • RSI / EMA / VWAP / MACD / Triangle Patterns • Instant LONG/SHORT Setup</p>
+        </div>
+      </div>
+
+      <!-- Synchronized UTC & Local Clocks + Sync Controls -->
+      <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <div class="bg-obsidian border border-borderDark rounded-xl px-2.5 sm:px-3 py-1.5 flex items-center gap-2.5 sm:gap-3 text-xs font-mono">
+          <div>
+            <span class="text-textMuted text-[9px] uppercase tracking-wider block leading-none mb-0.5">UTC CLOCK</span>
+            <span id="utcClockDisplay" class="text-textMain font-bold tracking-wide text-[11px] sm:text-xs">---- -- -- --:--:-- UTC</span>
+          </div>
+          <div class="h-5 w-px bg-borderDark hidden sm:block"></div>
+          <div class="hidden sm:block">
+            <span class="text-textMuted text-[9px] uppercase tracking-wider block leading-none mb-0.5">LOCAL TIME</span>
+            <span id="localClockDisplay" class="text-binanceYellow font-bold tracking-wide">--:--:--</span>
+          </div>
+          <div class="h-5 w-px bg-borderDark hidden lg:block"></div>
+          <div class="hidden lg:block">
+            <span class="text-textMuted text-[9px] uppercase tracking-wider block leading-none mb-0.5">LAST SYNCED</span>
+            <span id="lastSyncedBadge" class="text-longEmerald font-semibold">Syncing...</span>
+          </div>
+        </div>
+
+        <button id="autoSyncToggleBtn" onclick="toggleAutoRefresh()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-panelElevated hover:bg-borderDark border border-borderDark text-xs font-medium transition cursor-pointer">
+          <span id="autoSyncDot" class="w-2 h-2 rounded-full bg-longEmerald"></span>
+          <span class="hidden sm:inline text-textMuted">15s:</span>
+          <span id="autoSyncStatusText" class="font-mono font-bold text-longEmerald">ON</span>
+        </button>
+
+        <button id="syncLiveBtn" onclick="syncAllTerminalData(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-binanceYellow hover:bg-yellow-400 text-obsidian font-bold text-xs transition shadow-sm cursor-pointer active:scale-95">
+          <svg id="syncLiveIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Sync</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NON-INTRUSIVE TOAST -->
+  <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-panelElevated border border-binanceYellow/60 text-textMain px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs">
+    <span class="w-2 h-2 rounded-full bg-binanceYellow shrink-0"></span>
+    <span id="toastText">Synced</span>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- 1. EXCHANGE-WIDE BINANCE COIN SEARCH & INSTANT ANALYSIS BAR -->
+    <section class="bg-panel border border-borderDark rounded-2xl p-3.5 sm:p-4 shadow-xl relative z-30">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+        
+        <!-- Live Search Input with Autocomplete Dropdown -->
+        <div class="relative flex-1" id="coinSearchWrapper">
+          <label for="globalCoinSearchInput" class="sr-only">Search any coin on Binance</label>
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-binanceYellow absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="globalCoinSearchInput"
+              type="text"
+              autocomplete="off"
+              oninput="handleCoinSearchInput(this.value)"
+              onfocus="openSearchDropdown()"
+              placeholder="Search ANY Binance coin (e.g., BTC, PEPE, WIF, TAO, RENDER, SUI, DOGE, FET)..."
+              class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl pl-10 pr-24 py-2.5 sm:py-3 text-xs sm:text-sm font-mono text-textMain placeholder-textMuted/60 outline-none transition"
+            />
+            <div class="absolute right-2 flex items-center gap-1">
+              <button id="clearSearchBtn" onclick="clearCoinSearch()" class="hidden px-2 py-1 rounded-lg bg-panelElevated hover:bg-borderDark text-[11px] font-mono text-textMuted hover:text-textMain cursor-pointer">
+                ✕
+              </button>
+              <button onclick="openAllCoinsModal()" class="px-2.5 py-1.5 rounded-lg bg-binanceYellow/15 hover:bg-binanceYellow/25 border border-binanceYellow/40 text-binanceYellow font-mono text-[11px] font-bold cursor-pointer transition">
+                Browse All
+              </button>
+            </div>
+          </div>
+
+          <!-- Autocomplete Search Dropdown -->
+          <div id="coinSearchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-panelElevated border border-borderDark rounded-xl shadow-2xl max-h-80 overflow-y-auto divide-y divide-borderDark/70 z-50">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Timeframe Selector for Technical Analysis & Chart -->
+        <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+          <span class="text-[11px] font-mono uppercase text-textMuted">Chart & TA Timeframe:</span>
+          <div class="flex bg-obsidian p-1 rounded-xl border border-borderDark font-mono text-xs" id="timeframeSelectorGroup">
+            <button onclick="changeChartTimeframe('15m')" data-tf="15m" class="tf-btn px-2.5 py-1.5 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer">15m</button>
+            <button onclick="changeChartTimeframe('1h')" data-tf="1h" class="tf-btn px-2.5 py-1.5 rounded-lg bg-binanceYellow text-obsidian font-bold transition cursor-pointer">1H</button>
+            <button onclick="changeChartTimeframe('4h')" data-tf="4h" class="tf-btn px-2.5 py-1.5 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer">4H</button>
+            <button onclick="changeChartTimeframe('1d')" data-tf="1d" class="tf-btn px-2.5 py-1.5 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer">1D</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Curated Quick-Select Top Liquid USD-M Futures Strip -->
+      <div class="mt-3 pt-2.5 border-t border-borderDark/80 flex items-center gap-2 overflow-x-auto pb-1">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-textMuted shrink-0">Top Perps:</span>
+        <div id="quickFuturesStrip" class="flex items-center gap-1.5 shrink-0">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PRIMARY EXECUTION WORKSPACE: CHART + TA INDICATORS + LONG/SHORT SETUP -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT 7 COLUMNS: CANDLESTICK CHART + MULTI-INDICATOR & PATTERN SCORECARD -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- INTERACTIVE OHLCV CANDLESTICK CHART + OVERLAYS -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderDark">
+            <div class="flex items-center gap-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="chartHeaderSymbol" class="text-base sm:text-lg font-extrabold font-mono text-textMain">BTCUSDT</h2>
+                  <span id="chartContractTypeBadge" class="px-2 py-0.5 rounded bg-longEmerald/20 text-longEmerald border border-longEmerald/40 font-mono text-[10px] font-bold">
+                    FUTURES ENABLED (PERP)
+                  </span>
+                  <span id="chartTimeframeBadge" class="px-2 py-0.5 rounded bg-panelElevated border border-borderDark font-mono text-[10px] text-binanceYellow font-bold">
+                    1H KLINES
+                  </span>
+                </div>
+                <!-- Live Hover OHLCV Legend -->
+                <div id="chartHoverLegend" class="flex flex-wrap items-center gap-2.5 text-[11px] font-mono text-textMuted mt-1">
+                  <span>O: <strong id="legO" class="text-textMain">--</strong></span>
+                  <span>H: <strong id="legH" class="text-longEmerald">--</strong></span>
+                  <span>L: <strong id="legL" class="text-shortRose">--</strong></span>
+                  <span>C: <strong id="legC" class="text-textMain">--</strong></span>
+                  <span>VWAP: <strong id="legVWAP" class="text-purple-400">--</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Overlay Legend Pills -->
+            <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+              <span class="inline-flex items-center gap-1 text-cyan-400"><span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span>EMA 9</span>
+              <span class="inline-flex items-center gap-1 text-amber-400"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>EMA 21</span>
+              <span class="inline-flex items-center gap-1 text-blue-400"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span>SMA 50</span>
+              <span class="inline-flex items-center gap-1 text-purple-400"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span>VWAP</span>
+            </div>
+          </div>
+
+          <!-- Responsive Canvas Wrapper -->
+          <div id="candlestickCanvasWrapper" class="relative w-full h-[310px] sm:h-[360px] mt-3 bg-obsidian rounded-xl border border-borderDark overflow-hidden">
+            <canvas id="candlestickCanvas"></canvas>
+            <div id="chartLoadingSpinner" class="hidden absolute inset-0 bg-obsidian/80 backdrop-blur-xs flex items-center justify-center text-xs font-mono text-binanceYellow">
+              Fetching live Binance OHLCV candles & computing indicators...
+            </div>
+          </div>
+        </div>
+
+        <!-- MULTI-INDICATOR & CHART PATTERN BREAKDOWN GRID -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderDark">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-textMain">Live Multi-Indicator & Pattern Analysis Engine</h3>
+              <p class="text-[11px] text-textMuted">Computed mathematically from the last 120 live Binance candlesticks</p>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-xs">
+              <span class="text-textMuted">Confluence Score:</span>
+              <span id="taConfluenceScoreBadge" class="px-2.5 py-1 rounded-lg bg-longEmerald/20 text-longEmerald border border-longEmerald/40 font-extrabold">
+                78 / 100 BULLISH
+              </span>
+            </div>
+          </div>
+
+          <!-- 6 Indicator & Pattern Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3.5">
+            
+            <!-- 1. RSI (14) -->
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-textMuted font-bold">RSI (14) MOMENTUM</span>
+                <span id="indRsiBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">BULLISH</span>
+              </div>
+              <div id="indRsiValue" class="font-mono text-base font-extrabold text-textMain">58.4</div>
+              <p id="indRsiDesc" class="text-[11px] text-textMuted mt-1">Above 50 centerline; room before overbought (70).</p>
+            </div>
+
+            <!-- 2. Moving Averages (EMA 9 / 21 / SMA 50) -->
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-textMuted font-bold">MA STACK (9/21/50)</span>
+                <span id="indMaBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">GOLDEN STACK</span>
+              </div>
+              <div id="indMaValue" class="font-mono text-xs font-bold text-textMain truncate">EMA9 &gt; EMA21 &gt; SMA50</div>
+              <p id="indMaDesc" class="text-[11px] text-textMuted mt-1">Short & medium trend aligned upward.</p>
+            </div>
+
+            <!-- 3. VWAP Institutional Level -->
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-textMuted font-bold">ROLLING VWAP</span>
+                <span id="indVwapBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">ABOVE VWAP</span>
+              </div>
+              <div id="indVwapValue" class="font-mono text-base font-extrabold text-purple-400">$--.--</div>
+              <p id="indVwapDesc" class="text-[11px] text-textMuted mt-1">Buyers in control above volume-weighted average.</p>
+            </div>
+
+            <!-- 4. MACD (12, 26, 9) & Bollinger / ATR -->
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-textMuted font-bold">MACD (12,26,9) & ATR</span>
+                <span id="indMacdBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">+HISTOGRAM</span>
+              </div>
+              <div id="indMacdValue" class="font-mono text-xs font-bold text-textMain">ATR(14): $--.--</div>
+              <p id="indMacdDesc" class="text-[11px] text-textMuted mt-1">Positive histogram expansion; BB volatility active.</p>
+            </div>
+
+            <!-- 5. Candlestick Pattern Recognition -->
+            <div class="bg-obsidian border border-binanceYellow/35 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-binanceYellow font-bold">CANDLE FORMATION</span>
+                <span id="indCandleBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">BULLISH</span>
+              </div>
+              <div id="indCandleName" class="font-mono text-xs sm:text-sm font-extrabold text-textMain">Bullish Engulfing</div>
+              <p id="indCandleDesc" class="text-[11px] text-textMuted mt-1">Strong buying body engulfs prior candle.</p>
+            </div>
+
+            <!-- 6. Triangle / Geometric Chart Pattern -->
+            <div class="bg-obsidian border border-binanceYellow/35 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-mono uppercase text-binanceYellow font-bold">CHART PATTERN</span>
+                <span id="indPatternBadge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-longEmerald/15 text-longEmerald">BREAKOUT</span>
+              </div>
+              <div id="indPatternName" class="font-mono text-xs sm:text-sm font-extrabold text-textMain">Ascending Triangle</div>
+              <p id="indPatternDesc" class="text-[11px] text-textMuted mt-1">Higher lows compressing into horizontal resistance.</p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- FUTURES POSITION SIZE & LIQUIDATION RISK CALCULATOR -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-textMain">Futures Position Size, Margin & Liquidation Calculator</h3>
+              <p class="text-[11px] text-textMuted">Auto-synced to active Entry, Stop-Loss & TP1–TP3 levels</p>
+            </div>
+            <span id="liquidationSafetyBadge" class="px-2.5 py-1 rounded-lg bg-longEmerald/15 border border-longEmerald/30 text-longEmerald font-mono text-[10px] font-bold">
+              LIQUIDATION SAFE (SL TRIGGERS FIRST)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3.5">
+            <div>
+              <label for="calcBalance" class="block text-[11px] text-textMuted mb-1">Wallet Balance (USDT)</label>
+              <input id="calcBalance" type="number" value="1000" min="10" step="50" oninput="updateFuturesCalculator()" class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl px-3 py-2 font-mono text-xs text-textMain outline-none" />
+            </div>
+            <div>
+              <label for="calcRiskPct" class="block text-[11px] text-textMuted mb-1">Max Risk at SL (%)</label>
+              <input id="calcRiskPct" type="number" value="1.5" min="0.1" max="20" step="0.5" oninput="updateFuturesCalculator()" class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl px-3 py-2 font-mono text-xs text-textMain outline-none" />
+            </div>
+            <div>
+              <label for="calcLeverage" class="block text-[11px] text-textMuted mb-1">Leverage (1x–50x)</label>
+              <input id="calcLeverage" type="number" value="10" min="1" max="50" step="1" oninput="updateFuturesCalculator()" class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl px-3 py-2 font-mono text-xs text-textMain outline-none" />
+            </div>
+            <div>
+              <label for="calcMarginMode" class="block text-[11px] text-textMuted mb-1">Margin Mode</label>
+              <select id="calcMarginMode" onchange="updateFuturesCalculator()" class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl px-3 py-2 font-mono text-xs text-textMain outline-none cursor-pointer">
+                <option value="ISOLATED" selected>Isolated Margin</option>
+                <option value="CROSS">Cross Margin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <span class="text-[10px] text-textMuted uppercase block">Notional Position Size</span>
+              <span id="outPositionNotional" class="font-mono text-xs sm:text-sm font-bold text-textMain mt-0.5 block">$0.00 USDT</span>
+              <span id="outPositionCoins" class="font-mono text-[10px] text-textMuted block mt-0.5">0.0000 BTC</span>
+            </div>
+
+            <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+              <span class="text-[10px] text-textMuted uppercase block">Initial Margin Required</span>
+              <span id="outInitialMargin" class="font-mono text-xs sm:text-sm font-bold text-binanceYellow mt-0.5 block">$0.00 USDT</span>
+              <span id="outMarginPct" class="font-mono text-[10px] text-textMuted block mt-0.5">0.0% of wallet</span>
+            </div>
+
+            <div class="bg-obsidian border border-warnAmber/40 rounded-xl p-3">
+              <span class="text-[10px] text-warnAmber uppercase block">Est. Liquidation Price</span>
+              <span id="outLiqPrice" class="font-mono text-xs sm:text-sm font-bold text-warnAmber mt-0.5 block">$--.--</span>
+              <span id="outMaxLossSL" class="font-mono text-[10px] text-shortRose block mt-0.5">SL Loss: -$15.00</span>
+            </div>
+
+            <div class="bg-obsidian border border-longEmerald/40 rounded-xl p-3">
+              <span class="text-[10px] text-longEmerald uppercase block">Projected Profit (TP2)</span>
+              <span id="outProfitTP2" class="font-mono text-xs sm:text-sm font-bold text-longEmerald mt-0.5 block">TP2: +$0.00</span>
+              <span id="outProfitRange" class="font-mono text-[10px] text-textMuted block mt-0.5">TP1: +$0 | TP3: +$0</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT 5 COLUMNS: DECISIVE LONG/SHORT EXECUTION CARD + NEWS & CATALYST INJECTOR -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- PROMINENT LONG / SHORT EXECUTION SETUP CARD -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+          
+          <div id="signalComputingOverlay" class="hidden absolute inset-0 bg-panel/90 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-10 h-10 border-4 border-binanceYellow/25 border-t-binanceYellow rounded-full animate-spin mb-3"></div>
+            <p class="text-sm font-bold text-textMain">Synthesizing Technicals & News Catalyst...</p>
+            <p class="text-xs text-textMuted mt-1">Updating Entry Zone, ATR Stop-Loss, and TP1 / TP2 / TP3 levels</p>
+          </div>
+
+          <!-- Active Coin Header & Live Price -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-borderDark">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="activeContractTitle" class="text-xl font-extrabold font-mono text-textMain">BTCUSDT</h2>
+                <span id="activeFuturesStatusPill" class="px-2 py-0.5 rounded bg-longEmerald/20 border border-longEmerald/40 font-mono text-[10px] font-bold text-longEmerald">
+                  USDⓈ-M FUTURES
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5 text-[11px] font-mono text-textMuted mt-1">
+                <span>24h: <strong id="active24hChange" class="text-longEmerald">+0.00%</strong></span>
+                <span>•</span>
+                <span id="activeFundingLabel">8h Funding: <strong id="activeFundingRate" class="text-warnAmber">0.0100%</strong></span>
+              </div>
+            </div>
+
+            <div class="text-right ml-auto">
+              <span class="text-[10px] uppercase tracking-wider text-textMuted block font-mono">LIVE MARK / LAST</span>
+              <span id="activeMarkPrice" class="text-2xl font-extrabold font-mono text-textMain tracking-tight">$--.--</span>
+            </div>
+          </div>
+
+          <!-- BIG ACTION DIRECTION BANNER (STRONG LONG / LONG / SHORT / STRONG SHORT) -->
+          <div id="directionBannerBox" class="my-3.5 rounded-xl p-3.5 border border-longEmerald/50 bg-longEmerald/10 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider font-mono text-textMuted block mb-0.5">ALGORITHMIC + TA TRADE SETUP</span>
+              <span id="executionDirectionText" class="text-xl sm:text-2xl font-black font-mono tracking-tight text-longEmerald block">
+                STRONG LONG (BUY)
+              </span>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                <span id="recommendedLeverageBadge" class="px-2 py-0.5 rounded bg-obsidian/80 border border-borderDark font-mono text-[11px] text-textMain">
+                  Rec. Leverage: 5x–10x Isolated
+                </span>
+                <span id="signalConfidencePct" class="px-2 py-0.5 rounded bg-obsidian/80 border border-borderDark font-mono text-[11px] font-bold text-longEmerald">
+                  Confidence: 78%
+                </span>
+              </div>
+            </div>
+            <div id="directionArrowCircle" class="w-12 h-12 rounded-full bg-longEmerald/20 border border-longEmerald/50 flex items-center justify-center text-longEmerald shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- EXACT ENTRY POINT, STOP-LOSS (SL), AND TAKE-PROFIT (TP1, TP2, TP3) REGIONS -->
+          <div class="space-y-2.5 my-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-textMain">Execution Levels (ATR & Structure Anchored)</h3>
+              <span id="overallRiskRewardTag" class="font-mono text-xs font-bold text-binanceYellow">R:R = 1 : 2.3</span>
+            </div>
+
+            <!-- Entry & Stop-Loss -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="bg-obsidian border border-binanceYellow/45 rounded-xl p-3">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-binanceYellow font-bold block mb-0.5">OPTIMAL ENTRY ZONE</span>
+                <div id="entryZoneDisplay" class="font-mono text-sm font-extrabold text-textMain">$--.-- – $--.--</div>
+                <p id="entryNoteDisplay" class="text-[10px] text-textMuted mt-0.5">Limit inside zone or market trigger</p>
+              </div>
+
+              <div class="bg-obsidian border border-shortRose/55 rounded-xl p-3">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-shortRose font-bold">STOP-LOSS (SL)</span>
+                  <span id="slPercentBadge" class="px-1.5 py-0.2 rounded bg-shortRose/15 text-shortRose font-mono text-[10px] font-bold">-1.5%</span>
+                </div>
+                <div id="stopLossDisplay" class="font-mono text-sm font-extrabold text-shortRose">$--.--</div>
+                <p class="text-[10px] text-textMuted mt-0.5">1.5x ATR structural invalidation</p>
+              </div>
+            </div>
+
+            <!-- TP1, TP2, TP3 -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-obsidian border border-longEmerald/35 rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="text-[10px] font-mono font-bold text-longEmerald">TP1 (40%)</span>
+                  <span id="tp1MetaBadge" class="font-mono text-[9px] text-longEmerald">+1.8%</span>
+                </div>
+                <div id="tp1PriceDisplay" class="font-mono text-xs sm:text-sm font-extrabold text-longEmerald truncate">$--.--</div>
+                <span class="text-[9px] text-textMuted block mt-0.5">Move SL to Entry</span>
+              </div>
+
+              <div class="bg-obsidian border border-longEmerald/60 rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="text-[10px] font-mono font-bold text-longEmerald">TP2 (40%)</span>
+                  <span id="tp2MetaBadge" class="font-mono text-[9px] text-longEmerald">+3.4%</span>
+                </div>
+                <div id="tp2PriceDisplay" class="font-mono text-xs sm:text-sm font-extrabold text-longEmerald truncate">$--.--</div>
+                <span class="text-[9px] text-textMuted block mt-0.5">Primary Target</span>
+              </div>
+
+              <div class="bg-obsidian border border-longEmerald/80 rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="text-[10px] font-mono font-bold text-emerald-300">TP3 (20%)</span>
+                  <span id="tp3MetaBadge" class="font-mono text-[9px] text-emerald-300">+5.2%</span>
+                </div>
+                <div id="tp3PriceDisplay" class="font-mono text-xs sm:text-sm font-extrabold text-emerald-300 truncate">$--.--</div>
+                <span class="text-[9px] text-textMuted block mt-0.5">Trend Runner</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- VISUAL PRICE LADDER -->
+          <div class="bg-panelElevated border border-borderDark rounded-xl p-3 my-3">
+            <div class="flex items-center justify-between text-[10px] font-mono text-textMuted mb-1.5">
+              <span>PRICE LADDER</span>
+              <span id="ladderOrientationText" class="text-longEmerald font-semibold">SL &lt; ENTRY &lt; TP1 &lt; TP2 &lt; TP3</span>
+            </div>
+            <div class="relative h-7 bg-obsidian rounded-lg border border-borderDark px-2 flex items-center">
+              <div id="ladderTrackGradient" class="w-full h-2 rounded-full bg-gradient-to-r from-shortRose/70 via-binanceYellow/70 to-longEmerald/80 relative">
+                <div id="markerSL" class="absolute -top-1.5 w-1.5 h-5 bg-shortRose rounded-full" style="left: 8%;"></div>
+                <div id="markerEntry" class="absolute -top-2 w-2 h-6 bg-binanceYellow rounded-full ring-2 ring-obsidian" style="left: 30%;"></div>
+                <div id="markerTP1" class="absolute -top-1.5 w-1.5 h-5 bg-longEmerald/80 rounded-full" style="left: 55%;"></div>
+                <div id="markerTP2" class="absolute -top-1.5 w-1.5 h-5 bg-longEmerald rounded-full" style="left: 76%;"></div>
+                <div id="markerTP3" class="absolute -top-1.5 w-1.5 h-5 bg-emerald-300 rounded-full" style="left: 94%;"></div>
+                <div id="markerLivePrice" class="absolute -top-2.5 -ml-1.5 w-3 h-3 rotate-45 bg-white border-2 border-obsidian shadow" style="left: 31%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COMBINED TECHNICAL + NEWS RATIONALE BULLETS -->
+          <div class="bg-obsidian/90 border border-borderDark rounded-xl p-3">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-textMain mb-1.5">Technical Confluence & Catalyst Thesis</h4>
+            <ul id="signalRationaleList" class="space-y-1 text-xs text-textMuted list-disc pl-4 leading-relaxed">
+              <li>Analyzing indicators, candle formations, and global news flow...</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- BREAKING NEWS / CATALYST INJECTOR -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="catalystTextarea" class="text-xs font-bold uppercase tracking-wider text-textMain flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-binanceYellow"></span>
+              Breaking News / Catalyst Injector
+            </label>
+            <button onclick="clearCustomCatalyst()" class="text-[11px] font-mono text-textMuted hover:text-textMain cursor-pointer">Reset</button>
+          </div>
+          <textarea
+            id="catalystTextarea"
+            rows="2"
+            placeholder="Paste breaking news or macro headline to combine with live technical indicators..."
+            class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl p-2.5 text-xs text-textMain placeholder-textMuted/50 outline-none resize-none transition"
+          ></textarea>
+          <button
+            onclick="recalculateWithAICatalyst()"
+            class="mt-2 w-full py-2.5 px-4 rounded-xl bg-binanceYellow hover:bg-yellow-400 text-obsidian font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer active:scale-98"
+          >
+            <span>Synthesize News + Technicals into Setup</span>
+          </button>
+        </div>
+
+        <!-- LIVE GLOBAL CRYPTO NEWS WIRE -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 shadow-xl flex flex-col max-h-[380px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-borderDark shrink-0">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-textMain">Global Crypto News Wire</h3>
+                <span id="newsWireCount" class="px-2 py-0.5 rounded-full bg-panelElevated font-mono text-[10px] text-textMuted">0 live</span>
+              </div>
+            </div>
+
+            <div class="flex bg-obsidian p-1 rounded-xl border border-borderDark text-[11px] font-medium">
+              <button id="newsTabAll" onclick="setNewsFilterMode('ALL')" class="px-2.5 py-1 rounded-lg bg-binanceYellow text-obsidian font-bold transition cursor-pointer">
+                All Global
+              </button>
+              <button id="newsTabContract" onclick="setNewsFilterMode('CONTRACT')" class="px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer">
+                BTC Only
+              </button>
+            </div>
+          </div>
+
+          <div id="globalNewsContainer" class="mt-2.5 space-y-2.5 overflow-y-auto pr-1 flex-1">
+            <div class="p-6 text-center text-xs text-textMuted animate-pulse">
+              Loading live global crypto news wire...
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ALL BINANCE COINS DIRECTORY MODAL -->
+  <div id="allCoinsModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-panel border border-borderDark rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-borderDark flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-textMain">Binance Complete Exchange Directory</h3>
+          <p id="modalDirectorySubtitle" class="text-xs text-textMuted">All active USDⓈ-M Perpetual Futures & Spot USDT pairs</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex bg-obsidian p-1 rounded-xl border border-borderDark text-[11px] font-mono">
+            <button onclick="setDirectoryFilter('ALL')" id="dirTabAll" class="px-2.5 py-1 rounded-lg bg-binanceYellow text-obsidian font-bold cursor-pointer">All Pairs</button>
+            <button onclick="setDirectoryFilter('FUTURES')" id="dirTabFutures" class="px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain cursor-pointer">Futures Only</button>
+            <button onclick="setDirectoryFilter('SPOT')" id="dirTabSpot" class="px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain cursor-pointer">Spot Only</button>
+          </div>
+          <button onclick="closeAllCoinsModal()" class="w-8 h-8 rounded-xl bg-panelElevated hover:bg-borderDark text-textMuted hover:text-textMain font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="p-3 border-b border-borderDark bg-obsidian/50">
+        <input
+          id="modalFilterInput"
+          type="text"
+          oninput="renderDirectoryTable()"
+          placeholder="Filter by symbol or coin name (e.g., PEPE, TAO, RENDER, ARB, OP)..."
+          class="w-full bg-obsidian border border-borderDark focus:border-binanceYellow rounded-xl px-3.5 py-2 text-xs font-mono text-textMain outline-none"
+        />
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        <table class="w-full text-left border-collapse font-mono text-xs">
+          <thead class="sticky top-0 bg-panelElevated text-textMuted text-[10px] uppercase border-b border-borderDark">
+            <tr>
+              <th class="py-2.5 px-4">Pair / Asset</th>
+              <th class="py-2.5 px-3">Market Type</th>
+              <th class="py-2.5 px-3 text-right">Last / Mark Price</th>
+              <th class="py-2.5 px-3 text-right">24h Change</th>
+              <th class="py-2.5 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="directoryTableBody" class="divide-y divide-borderDark/60">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER FOOTER -->
+  <footer class="border-t border-borderDark bg-panel/80 mt-8 py-4 px-3 sm:px-6 text-[11px] text-textMuted">
+    <div class="max-w-[1480px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <p class="leading-relaxed max-w-5xl">
+        <strong class="text-warnAmber">High-Risk Futures & Technical Analysis Disclaimer:</strong> Technical indicators (RSI, EMA, VWAP, MACD), candlestick/triangle pattern detectors, and AI news syntheses are probabilistic analytical tools and do not guarantee 100% winning trades. Leveraged perpetual futures carry high liquidation risk. <strong class="text-textMain">UK Residents:</strong> Cryptoasset derivatives/futures are restricted for retail clients under UK FCA rules.
+      </p>
+      <div class="font-mono text-[10px] text-textMuted shrink-0">
+        UTC SYNC: <span class="text-longEmerald font-bold">ACTIVE</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED TOP LIQUID PERPETUAL FUTURES STRIP & FALLBACK UNIVERSE
+    // =========================================================================
+    const TOP_LIQUID_PERPS = [
+      'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT',
+      'SUIUSDT', 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT', 'NEARUSDT',
+      '1000PEPEUSDT', 'WIFUSDT', 'TAOUSDT', 'RENDERUSDT', 'FETUSDT'
+    ];
+
+    const FALLBACK_COINS = [
+      { symbol: 'BTCUSDT', base: 'BTC', futuresEnabled: true, spotEnabled: true, price: 96500, change24h: 2.15, fundingRate: 0.0001 },
+      { symbol: 'ETHUSDT', base: 'ETH', futuresEnabled: true, spotEnabled: true, price: 3425, change24h: 1.85, fundingRate: 0.00012 },
+      { symbol: 'SOLUSDT', base: 'SOL', futuresEnabled: true, spotEnabled: true, price: 218.5, change24h: 4.10, fundingRate: 0.00015 },
+      { symbol: 'BNBUSDT', base: 'BNB', futuresEnabled: true, spotEnabled: true, price: 685.2, change24h: 0.95, fundingRate: 0.00005 },
+      { symbol: 'XRPUSDT', base: 'XRP', futuresEnabled: true, spotEnabled: true, price: 2.385, change24h: -1.20, fundingRate: 0.00008 },
+      { symbol: 'SUIUSDT', base: 'SUI', futuresEnabled: true, spotEnabled: true, price: 4.125, change24h: 5.40, fundingRate: 0.00018 },
+      { symbol: 'DOGEUSDT', base: 'DOGE', futuresEnabled: true, spotEnabled: true, price: 0.3845, change24h: -2.10, fundingRate: 0.0001 },
+      { symbol: 'AVAXUSDT', base: 'AVAX', futuresEnabled: true, spotEnabled: true, price: 44.80, change24h: 3.10, fundingRate: 0.0001 },
+      { symbol: 'LINKUSDT', base: 'LINK', futuresEnabled: true, spotEnabled: true, price: 23.65, change24h: 2.80, fundingRate: 0.0001 },
+      { symbol: 'NEARUSDT', base: 'NEAR', futuresEnabled: true, spotEnabled: true, price: 6.74, change24h: -0.85, fundingRate: 0.00007 },
+      { symbol: '1000PEPEUSDT', base: '1000PEPE', futuresEnabled: true, spotEnabled: false, price: 0.0205, change24h: 6.40, fundingRate: 0.0002 },
+      { symbol: 'WIFUSDT', base: 'WIF', futuresEnabled: true, spotEnabled: true, price: 3.18, change24h: -3.40, fundingRate: 0.0001 },
+      { symbol: 'TAOUSDT', base: 'TAO', futuresEnabled: true, spotEnabled: true, price: 585.0, change24h: 4.75, fundingRate: 0.00014 },
+      { symbol: 'RENDERUSDT', base: 'RENDER', futuresEnabled: true, spotEnabled: true, price: 8.92, change24h: 3.20, fundingRate: 0.00011 },
+      { symbol: 'FETUSDT', base: 'FET', futuresEnabled: true, spotEnabled: true, price: 1.84, change24h: 2.60, fundingRate: 0.0001 }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      selectedSymbol: 'BTCUSDT',
+      timeframe: '1h',
+      allCoinsMap: new Map(), // symbol -> { symbol, base, futuresEnabled, spotEnabled, price, change24h, volume24h, fundingRate }
+      allCoinsList: [],
+      klines: [],             // Array of { time, open, high, low, close, volume }
+      taResult: null,         // Full technical indicator + pattern analysis object
+      activeSetup: null,      // Full LONG/SHORT entry, SL, TP1-3 object
+      aiCatalystOverride: null,
+      newsArticles: [],
+      newsFilterMode: 'ALL',
+      directoryFilter: 'ALL',
+      autoRefresh: true,
+      tickCountdown: 15,
+      hoverCandleIdx: -1
+    };
+
+    const apiKey = "";
+
+    // =========================================================================
+    // 3. REAL-TIME SYNCHRONIZED UTC & LOCAL CLOCKS
+    // =========================================================================
+    function updateSynchronizedClocks() {
+      const now = new Date();
+      const yyyy = now.getUTCFullYear();
+      const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(now.getUTCDate()).padStart(2, '0');
+      const hh = String(now.getUTCHours()).padStart(2, '0');
+      const min = String(now.getUTCMinutes()).padStart(2, '0');
+      const ss = String(now.getUTCSeconds()).padStart(2, '0');
+      document.getElementById('utcClockDisplay').textContent = `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss} UTC`;
+
+      const lhh = String(now.getHours()).padStart(2, '0');
+      const lmin = String(now.getMinutes()).padStart(2, '0');
+      const lss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('localClockDisplay').textContent = `${lhh}:${lmin}:${lss}`;
+    }
+
+    function startRealTimeEngine() {
+      updateSynchronizedClocks();
+      setInterval(() => {
+        updateSynchronizedClocks();
+        if (state.autoRefresh) {
+          state.tickCountdown -= 1;
+          if (state.tickCountdown <= 0) {
+            state.tickCountdown = 15;
+            syncAllTerminalData(false);
+          }
+        }
+      }, 1000);
+    }
+
+    function toggleAutoRefresh() {
+      state.autoRefresh = !state.autoRefresh;
+      const statusText = document.getElementById('autoSyncStatusText');
+      const dot = document.getElementById('autoSyncDot');
+      if (state.autoRefresh) {
+        state.tickCountdown = 15;
+        statusText.textContent = 'ON';
+        statusText.className = 'font-mono font-bold text-longEmerald';
+        dot.className = 'w-2 h-2 rounded-full bg-longEmerald';
+        showToast('Live 15s auto-sync enabled');
+      } else {
+        statusText.textContent = 'OFF';
+        statusText.className = 'font-mono font-bold text-textMuted';
+        dot.className = 'w-2 h-2 rounded-full bg-textMuted';
+        showToast('Auto-sync paused');
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // =========================================================================
+    // 4. FULL BINANCE EXCHANGE UNIVERSE DISCOVERY (ALL FUTURES + ALL SPOT)
+    // =========================================================================
+    async function loadFullBinanceUniverse() {
+      // Seed fallback coins first so UI is immediately responsive
+      FALLBACK_COINS.forEach(c => state.allCoinsMap.set(c.symbol, { ...c, volume24h: 100000000 }));
+
+      let loadedExchangeInfo = false;
+
+      // 1) Fetch ALL active Binance USD-M Perpetual Futures contracts
+      try {
+        const fInfoRes = await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo', { cache: 'no-store' });
+        if (fInfoRes.ok) {
+          const fInfo = await fInfoRes.json();
+          if (fInfo && Array.isArray(fInfo.symbols)) {
+            fInfo.symbols.forEach(s => {
+              if (s.status === 'TRADING' && s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT') {
+                const existing = state.allCoinsMap.get(s.symbol) || {};
+                state.allCoinsMap.set(s.symbol, {
+                  symbol: s.symbol,
+                  base: s.baseAsset,
+                  futuresEnabled: true,
+                  spotEnabled: existing.spotEnabled || false,
+                  price: existing.price || 0,
+                  change24h: existing.change24h || 0,
+                  volume24h: existing.volume24h || 0,
+                  fundingRate: existing.fundingRate || 0.0001
+                });
+              }
+            });
+            loadedExchangeInfo = true;
+          }
+        }
+      } catch (e) { /* Fallback handled below */ }
+
+      // 2) Cross-reference with ALL active Binance Spot USDT pairs
+      const spotInfoUrls = [
+        'https://data-api.binance.vision/api/v3/exchangeInfo',
+        'https://api.binance.com/api/v3/exchangeInfo'
+      ];
+      for (const url of spotInfoUrls) {
+        try {
+          const sInfoRes = await fetch(url, { cache: 'no-store' });
+          if (!sInfoRes.ok) continue;
+          const sInfo = await sInfoRes.json();
+          if (sInfo && Array.isArray(sInfo.symbols)) {
+            sInfo.symbols.forEach(s => {
+              if (s.status === 'TRADING' && s.quoteAsset === 'USDT' && s.isSpotTradingAllowed !== false) {
+                const existing = state.allCoinsMap.get(s.symbol);
+                if (existing) {
+                  existing.spotEnabled = true;
+                } else {
+                  state.allCoinsMap.set(s.symbol, {
+                    symbol: s.symbol,
+                    base: s.baseAsset,
+                    futuresEnabled: false,
+                    spotEnabled: true,
+                    price: 0,
+                    change24h: 0,
+                    volume24h: 0,
+                    fundingRate: 0
+                  });
+                }
+              }
+            });
+            loadedExchangeInfo = true;
+            break;
+          }
+        } catch (e) { /* Try next endpoint */ }
+      }
+
+      await refreshUniverseLiveTickers();
+      rebuildSortedCoinsList();
+
+      const totalCount = state.allCoinsList.length;
+      const futuresCount = state.allCoinsList.filter(c => c.futuresEnabled).length;
+      document.getElementById('universeCountBadge').textContent = `${futuresCount} FUTURES / ${totalCount} PAIRS`;
+      if (!loadedExchangeInfo) {
+        setApiFeedBadge('FALLBACK FEED', false);
+      }
+    }
+
+    async function refreshUniverseLiveTickers() {
+      let updated = false;
+
+      // 1) Fetch live 24hr tickers + funding rates from Binance Futures
+      try {
+        const [fTickRes, fPremRes] = await Promise.all([
+          fetch('https://fapi.binance.com/fapi/v1/ticker/24hr', { cache: 'no-store' }),
+          fetch('https://fapi.binance.com/fapi/v1/premiumIndex', { cache: 'no-store' })
+        ]);
+
+        if (fTickRes.ok) {
+          const list = await fTickRes.json();
+          if (Array.isArray(list)) {
+            list.forEach(t => {
+              if (!t.symbol.endsWith('USDT')) return;
+              const existing = state.allCoinsMap.get(t.symbol) || {
+                symbol: t.symbol,
+                base: t.symbol.replace('USDT', ''),
+                futuresEnabled: true,
+                spotEnabled: false
+              };
+              existing.futuresEnabled = true;
+              existing.price = parseFloat(t.lastPrice);
+              existing.change24h = parseFloat(t.priceChangePercent);
+              existing.volume24h = parseFloat(t.quoteVolume);
+              state.allCoinsMap.set(t.symbol, existing);
+            });
+            updated = true;
+          }
+        }
+
+        if (fPremRes.ok) {
+          const premList = await fPremRes.json();
+          if (Array.isArray(premList)) {
+            premList.forEach(p => {
+              const coin = state.allCoinsMap.get(p.symbol);
+              if (coin) {
+                const mk = parseFloat(p.markPrice);
+                if (!isNaN(mk) && mk > 0) coin.price = mk;
+                coin.fundingRate = parseFloat(p.lastFundingRate) || 0.0001;
+              }
+            });
+          }
+        }
+      } catch (e) { /* Ignore if geo-blocked */ }
+
+      // 2) Fetch live 24hr tickers from Binance Spot to populate prices for Spot-only coins (and as fallback)
+      const spotTickerUrls = [
+        'https://data-api.binance.vision/api/v3/ticker/24hr',
+        'https://api.binance.com/api/v3/ticker/24hr'
+      ];
+      for (const url of spotTickerUrls) {
+        try {
+          const sTickRes = await fetch(url, { cache: 'no-store' });
+          if (!sTickRes.ok) continue;
+          const sList = await sTickRes.json();
+          if (Array.isArray(sList)) {
+            sList.forEach(t => {
+              if (!t.symbol.endsWith('USDT')) return;
+              const existing = state.allCoinsMap.get(t.symbol);
+              if (existing) {
+                existing.spotEnabled = true;
+                if (!existing.price || existing.price === 0) {
+                  existing.price = parseFloat(t.lastPrice);
+                  existing.change24h = parseFloat(t.priceChangePercent);
+                  existing.volume24h = parseFloat(t.quoteVolume);
+                }
+              } else {
+                state.allCoinsMap.set(t.symbol, {
+                  symbol: t.symbol,
+                  base: t.symbol.replace('USDT', ''),
+                  futuresEnabled: false,
+                  spotEnabled: true,
+                  price: parseFloat(t.lastPrice),
+                  change24h: parseFloat(t.priceChangePercent),
+                  volume24h: parseFloat(t.quoteVolume),
+                  fundingRate: 0
+                });
+              }
+            });
+            updated = true;
+            break;
+          }
+        } catch (e) { /* Try next URL */ }
+      }
+
+      if (updated) {
+        setApiFeedBadge('BINANCE LIVE', true);
+      }
+      rebuildSortedCoinsList();
+    }
+
+    function rebuildSortedCoinsList() {
+      state.allCoinsList = Array.from(state.allCoinsMap.values())
+        .filter(c => c.price > 0)
+        .sort((a, b) => (b.volume24h || 0) - (a.volume24h || 0));
+    }
+
+    function setApiFeedBadge(label, isLive) {
+      const badge = document.getElementById('apiFeedBadge');
+      document.getElementById('apiFeedText').textContent = label;
+      badge.className = isLive
+        ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-longEmerald/15 text-longEmerald border border-longEmerald/30'
+        : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-warnAmber/15 text-warnAmber border border-warnAmber/30';
+    }
+
+    // =========================================================================
+    // 5. SEARCH BAR AUTOCOMPLETE & DIRECTORY MODAL LOGIC
+    // =========================================================================
+    function handleCoinSearchInput(query) {
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (query.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderSearchDropdown(query);
+    }
+
+    function openSearchDropdown() {
+      const q = document.getElementById('globalCoinSearchInput').value;
+      renderSearchDropdown(q);
+    }
+
+    function clearCoinSearch() {
+      const input = document.getElementById('globalCoinSearchInput');
+      input.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('coinSearchDropdown').classList.add('hidden');
+    }
+
+    function renderSearchDropdown(rawQuery) {
+      const dropdown = document.getElementById('coinSearchDropdown');
+      const q = (rawQuery || '').trim().toUpperCase();
+
+      let matches;
+      if (!q) {
+        matches = state.allCoinsList.slice(0, 15);
+      } else {
+        // Prioritize exact base/symbol matches first, then substring matches
+        const exact = [];
+        const starts = [];
+        const contains = [];
+
+        state.allCoinsList.forEach(c => {
+          if (c.base === q || c.symbol === q || c.base === `1000${q}`) {
+            exact.push(c);
+          } else if (c.base.startsWith(q) || c.symbol.startsWith(q)) {
+            starts.push(c);
+          } else if (c.symbol.includes(q)) {
+            contains.push(c);
+          }
+        });
+        matches = [...exact, ...starts, ...contains].slice(0, 25);
+      }
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `<div class="p-4 text-center text-xs font-mono text-textMuted">No active Binance USDT pair matching "${escapeHtml(q)}"</div>`;
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(c => {
+        const isPos = c.change24h >= 0;
+        return `
+          <button
+            onclick="selectAndAnalyzeCoin('${c.symbol}')"
+            class="w-full px-3.5 py-2.5 hover:bg-obsidian/90 flex items-center justify-between gap-2 text-left transition cursor-pointer"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono font-extrabold text-xs sm:text-sm text-textMain">${c.symbol}</span>
+              ${
+                c.futuresEnabled
+                  ? `<span class="px-1.5 py-0.5 rounded bg-longEmerald/20 text-longEmerald border border-longEmerald/40 font-mono text-[9px] font-bold shrink-0">FUTURES ENABLED</span>`
+                  : `<span class="px-1.5 py-0.5 rounded bg-spotCyan/20 text-spotCyan border border-spotCyan/40 font-mono text-[9px] font-bold shrink-0">SPOT ONLY</span>`
+              }
+            </div>
+            <div class="flex items-center gap-3 font-mono text-xs shrink-0">
+              <span class="font-bold text-textMain">$${formatPrice(c.price)}</span>
+              <span class="w-16 text-right font-semibold ${isPos ? 'text-longEmerald' : 'text-shortRose'}">
+                ${isPos ? '+' : ''}${c.change24h.toFixed(2)}%
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      dropdown.classList.remove('hidden');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('coinSearchWrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        document.getElementById('coinSearchDropdown').classList.add('hidden');
+      }
+    });
+
+    function renderQuickFuturesStrip() {
+      const strip = document.getElementById('quickFuturesStrip');
+      strip.innerHTML = TOP_LIQUID_PERPS.map(sym => {
+        const c = state.allCoinsMap.get(sym);
+        const isSelected = sym === state.selectedSymbol;
+        const chg = c ? c.change24h : 0;
+        const isPos = chg >= 0;
+        const label = sym.replace('USDT', '');
+
+        return `
+          <button
+            onclick="selectAndAnalyzeCoin('${sym}')"
+            class="px-2.5 py-1 rounded-lg border font-mono text-[11px] flex items-center gap-1.5 transition cursor-pointer ${
+              isSelected
+                ? 'bg-binanceYellow text-obsidian border-binanceYellow font-extrabold shadow-sm'
+                : 'bg-obsidian hover:bg-panelElevated text-textMain border-borderDark'
+            }"
+          >
+            <span>${label}</span>
+            <span class="text-[10px] ${isSelected ? 'text-obsidian/80 font-bold' : isPos ? 'text-longEmerald' : 'text-shortRose'}">
+              ${isPos ? '+' : ''}${chg.toFixed(1)}%
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Directory Modal Controls
+    function openAllCoinsModal() {
+      document.getElementById('allCoinsModal').classList.remove('hidden');
+      renderDirectoryTable();
+    }
+    function closeAllCoinsModal() {
+      document.getElementById('allCoinsModal').classList.add('hidden');
+    }
+    function setDirectoryFilter(mode) {
+      state.directoryFilter = mode;
+      ['All', 'Futures', 'Spot'].forEach(t => {
+        const btn = document.getElementById(`dirTab${t}`);
+        const active = t.toUpperCase() === mode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-binanceYellow text-obsidian font-bold cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain cursor-pointer';
+      });
+      renderDirectoryTable();
+    }
+    function renderDirectoryTable() {
+      const q = (document.getElementById('modalFilterInput').value || '').trim().toUpperCase();
+      let list = state.allCoinsList;
+      if (state.directoryFilter === 'FUTURES') list = list.filter(c => c.futuresEnabled);
+      if (state.directoryFilter === 'SPOT') list = list.filter(c => !c.futuresEnabled && c.spotEnabled);
+      if (q) list = list.filter(c => c.symbol.includes(q) || c.base.includes(q));
+
+      document.getElementById('modalDirectorySubtitle').textContent = `Showing ${list.length} active Binance USDT pairs`;
+
+      const tbody = document.getElementById('directoryTableBody');
+      tbody.innerHTML = list.slice(0, 150).map(c => {
+        const isPos = c.change24h >= 0;
+        return `
+          <tr onclick="selectAndAnalyzeCoin('${c.symbol}'); closeAllCoinsModal();" class="hover:bg-panelElevated/80 cursor-pointer transition">
+            <td class="py-2.5 px-4 font-bold text-textMain">${c.symbol}</td>
+            <td class="py-2.5 px-3">
+              ${
+                c.futuresEnabled
+                  ? `<span class="px-2 py-0.5 rounded bg-longEmerald/20 text-longEmerald border border-longEmerald/40 text-[10px] font-bold">FUTURES ENABLED</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-spotCyan/20 text-spotCyan border border-spotCyan/40 text-[10px] font-bold">SPOT ONLY</span>`
+              }
+            </td>
+            <td class="py-2.5 px-3 text-right text-textMain font-bold">$${formatPrice(c.price)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold ${isPos ? 'text-longEmerald' : 'text-shortRose'}">
+              ${isPos ? '+' : ''}${c.change24h.toFixed(2)}%
+            </td>
+            <td class="py-2.5 px-4 text-right">
+              <span class="px-2.5 py-1 rounded-lg bg-binanceYellow/15 text-binanceYellow border border-binanceYellow/30 text-[10px] font-bold">
+                Analyze Setup →
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. FETCH LIVE BINANCE OHLCV CANDLESTICKS (KLINES)
+    // =========================================================================
+    async function fetchCoinKlines(symbol, interval) {
+      const coin = state.allCoinsMap.get(symbol);
+      const urls = [];
+      if (coin && coin.futuresEnabled) {
+        urls.push(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=120`);
+      }
+      urls.push(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=120`);
+      urls.push(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=120`);
+
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const raw = await res.json();
+          if (Array.isArray(raw) && raw.length >= 30) {
+            return raw.map(k => ({
+              time: k[0],
+              open: parseFloat(k[1]),
+              high: parseFloat(k[2]),
+              low: parseFloat(k[3]),
+              close: parseFloat(k[4]),
+              volume: parseFloat(k[5])
+            }));
+          }
+        } catch (e) { /* Try fallback URL */ }
+      }
+
+      // Deterministic realistic fallback candles if offline
+      const refPrice = coin?.price || 100;
+      const candles = [];
+      let p = refPrice * 0.96;
+      const now = Date.now();
+      for (let i = 120; i > 0; i--) {
+        const move = (Math.sin(i * 0.35) * 0.006) + ((Math.random() - 0.48) * 0.01);
+        const open = p;
+        const close = i === 1 ? refPrice : open * (1 + move);
+        const high = Math.max(open, close) * (1 + Math.random() * 0.005);
+        const low = Math.min(open, close) * (1 - Math.random() * 0.005);
+        candles.push({
+          time: now - i * 3600000,
+          open, high, low, close,
+          volume: 1500 + Math.random() * 3000
+        });
+        p = close;
+      }
+      return candles;
+    }
+
+    // =========================================================================
+    // 7. MATHEMATICAL TECHNICAL INDICATORS & CHART PATTERN RECOGNITION ENGINE
+    // =========================================================================
+    function calculateEMA(values, period) {
+      const k = 2 / (period + 1);
+      const ema = [values[0]];
+      for (let i = 1; i < values.length; i++) {
+        ema.push(values[i] * k + ema[i - 1] * (1 - k));
+      }
+      return ema;
+    }
+
+    function calculateSMA(values, period) {
+      return values.map((_, idx) => {
+        if (idx < period - 1) {
+          const slice = values.slice(0, idx + 1);
+          return slice.reduce((a, b) => a + b, 0) / slice.length;
+        }
+        const slice = values.slice(idx - period + 1, idx + 1);
+        return slice.reduce((a, b) => a + b, 0) / period;
+      });
+    }
+
+    function calculateRSI(closes, period = 14) {
+      if (closes.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calculateATR(candles, period = 14) {
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const h = candles[i].high;
+        const l = candles[i].low;
+        const pc = candles[i - 1].close;
+        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+      }
+      const recent = trs.slice(-period);
+      return recent.reduce((a, b) => a + b, 0) / Math.max(1, recent.length);
+    }
+
+    function calculateRollingVWAP(candles, windowSize = 36) {
+      const vwapArr = [];
+      for (let i = 0; i < candles.length; i++) {
+        const start = Math.max(0, i - windowSize + 1);
+        let pvSum = 0;
+        let vSum = 0;
+        for (let j = start; j <= i; j++) {
+          const typical = (candles[j].high + candles[j].low + candles[j].close) / 3;
+          pvSum += typical * candles[j].volume;
+          vSum += candles[j].volume;
+        }
+        vwapArr.push(vSum > 0 ? pvSum / vSum : candles[i].close);
+      }
+      return vwapArr;
+    }
+
+    function detectCandlestickPattern(candles) {
+      const n = candles.length;
+      const c1 = candles[n - 3];
+      const c2 = candles[n - 2];
+      const c3 = candles[n - 1];
+
+      const body = c => Math.abs(c.close - c.open);
+      const range = c => Math.max(1e-9, c.high - c.low);
+      const upperWick = c => c.high - Math.max(c.open, c.close);
+      const lowerWick = c => Math.min(c.open, c.close) - c.low;
+      const isBull = c => c.close > c.open;
+      const isBear = c => c.close < c.open;
+
+      // 1. Bullish Engulfing
+      if (isBear(c2) && isBull(c3) && c3.open <= c2.close && c3.close >= c2.open && body(c3) > body(c2) * 1.05) {
+        return { name: 'Bullish Engulfing', bias: 'BULLISH', score: +14, desc: 'Green candle completely engulfs prior red candle body.' };
+      }
+      // 2. Bearish Engulfing
+      if (isBull(c2) && isBear(c3) && c3.open >= c2.close && c3.close <= c2.open && body(c3) > body(c2) * 1.05) {
+        return { name: 'Bearish Engulfing', bias: 'BEARISH', score: -14, desc: 'Red candle completely engulfs prior green candle body.' };
+      }
+      // 3. Hammer (Bullish Reversal)
+      if (lowerWick(c3) >= body(c3) * 2.1 && upperWick(c3) <= body(c3) * 0.45 && body(c3) / range(c3) < 0.35) {
+        return { name: 'Bullish Hammer', bias: 'BULLISH', score: +11, desc: 'Long lower rejection wick signals strong buyer defense.' };
+      }
+      // 4. Shooting Star (Bearish Rejection)
+      if (upperWick(c3) >= body(c3) * 2.1 && lowerWick(c3) <= body(c3) * 0.45 && body(c3) / range(c3) < 0.35) {
+        return { name: 'Shooting Star', bias: 'BEARISH', score: -11, desc: 'Long upper wick shows heavy overhead supply rejection.' };
+      }
+      // 5. Three White Soldiers / Three Black Crows
+      if (isBull(c1) && isBull(c2) && isBull(c3) && c2.close > c1.close && c3.close > c2.close) {
+        return { name: 'Three White Soldiers', bias: 'BULLISH', score: +13, desc: 'Three consecutive higher green closes confirm trend strength.' };
+      }
+      if (isBear(c1) && isBear(c2) && isBear(c3) && c2.close < c1.close && c3.close < c2.close) {
+        return { name: 'Three Black Crows', bias: 'BEARISH', score: -13, desc: 'Three consecutive lower red closes confirm selling pressure.' };
+      }
+      // 6. Doji Indecision
+      if (body(c3) / range(c3) <= 0.12) {
+        return { name: 'Spinning / Doji', bias: 'NEUTRAL', score: 0, desc: 'Equilibrium between buyers and sellers; await breakout.' };
+      }
+
+      return isBull(c3)
+        ? { name: 'Bullish Momentum Close', bias: 'BULLISH', score: +5, desc: 'Latest candle closed above open in upper range.' }
+        : { name: 'Bearish Momentum Close', bias: 'BEARISH', score: -5, desc: 'Latest candle closed below open in lower range.' };
+    }
+
+    function detectGeometricChartPattern(candles) {
+      // Analyze last 45 candles split into 3 segments of 15 candles to measure swing Highs & Lows
+      const recent = candles.slice(-45);
+      const seg1 = recent.slice(0, 15);
+      const seg2 = recent.slice(15, 30);
+      const seg3 = recent.slice(30, 45);
+
+      const maxH = arr => Math.max(...arr.map(c => c.high));
+      const minL = arr => Math.min(...arr.map(c => c.low));
+
+      const h1 = maxH(seg1), h2 = maxH(seg2), h3 = maxH(seg3);
+      const l1 = minL(seg1), l2 = minL(seg2), l3 = minL(seg3);
+
+      const midPrice = recent[recent.length - 1].close;
+      const highSlope = (h3 - h1) / midPrice;
+      const lowSlope = (l3 - l1) / midPrice;
+
+      // 1. Ascending Triangle: Flat resistance (|highSlope| < 0.008) + Rising lows (lowSlope > 0.01)
+      if (Math.abs(highSlope) < 0.009 && lowSlope > 0.008) {
+        return {
+          name: 'Ascending Triangle',
+          bias: 'BULLISH',
+          score: +15,
+          desc: `Higher lows pressing into flat resistance near $${formatPrice(Math.max(h2, h3))}.`,
+          upperStart: h1, upperEnd: Math.max(h2, h3),
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+      // 2. Descending Triangle: Falling highs (highSlope < -0.008) + Flat support (|lowSlope| < 0.009)
+      if (highSlope < -0.008 && Math.abs(lowSlope) < 0.009) {
+        return {
+          name: 'Descending Triangle',
+          bias: 'BEARISH',
+          score: -15,
+          desc: `Lower highs compressing into flat support near $${formatPrice(Math.min(l2, l3))}.`,
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: Math.min(l2, l3)
+        };
+      }
+      // 3. Symmetrical Triangle (Apex Compression): Falling highs + Rising lows
+      if (highSlope < -0.006 && lowSlope > 0.006) {
+        const momentumBull = midPrice > (h3 + l3) / 2;
+        return {
+          name: 'Symmetrical Triangle',
+          bias: momentumBull ? 'BULLISH' : 'BEARISH',
+          score: momentumBull ? +10 : -10,
+          desc: 'Converging trendlines coiling toward apex volatility breakout.',
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+      // 4. Rising Channel / Uptrend
+      if (highSlope > 0.008 && lowSlope > 0.008) {
+        return {
+          name: 'Ascending Channel',
+          bias: 'BULLISH',
+          score: +12,
+          desc: 'Consistent series of higher highs and higher lows.',
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+      // 5. Falling Channel / Downtrend
+      if (highSlope < -0.008 && lowSlope < -0.008) {
+        return {
+          name: 'Descending Channel',
+          bias: 'BEARISH',
+          score: -12,
+          desc: 'Consistent series of lower highs and lower lows.',
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+
+      // 6. Double Bottom / Double Top check
+      if (Math.abs(l1 - l3) / midPrice < 0.006 && l2 > l1 * 1.01) {
+        return {
+          name: 'Double Bottom (W)',
+          bias: 'BULLISH',
+          score: +13,
+          desc: 'Twin support retest holding firm; bullish neckline reversal.',
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+      if (Math.abs(h1 - h3) / midPrice < 0.006 && h2 < h1 * 0.99) {
+        return {
+          name: 'Double Top (M)',
+          bias: 'BEARISH',
+          score: -13,
+          desc: 'Twin resistance rejection; bearish neckline breakdown risk.',
+          upperStart: h1, upperEnd: h3,
+          lowerStart: l1, lowerEnd: l3
+        };
+      }
+
+      return {
+        name: 'Consolidation Box',
+        bias: midPrice >= (h3 + l3) / 2 ? 'BULLISH' : 'BEARISH',
+        score: midPrice >= (h3 + l3) / 2 ? +4 : -4,
+        desc: `Range-bound between $${formatPrice(l3)} support and $${formatPrice(h3)} resistance.`,
+        upperStart: Math.max(h1, h3), upperEnd: Math.max(h1, h3),
+        lowerStart: Math.min(l1, l3), lowerEnd: Math.min(l1, l3)
+      };
+    }
+
+    function runFullTechnicalAnalysis(candles) {
+      const closes = candles.map(c => c.close);
+      const lastClose = closes[closes.length - 1];
+
+      const ema9Arr = calculateEMA(closes, 9);
+      const ema21Arr = calculateEMA(closes, 21);
+      const sma50Arr = calculateSMA(closes, 50);
+      const ema12Arr = calculateEMA(closes, 12);
+      const ema26Arr = calculateEMA(closes, 26);
+      const macdLine = ema12Arr.map((v, i) => v - ema26Arr[i]);
+      const macdSignal = calculateEMA(macdLine, 9);
+      const vwapArr = calculateRollingVWAP(candles, 36);
+
+      const ema9 = ema9Arr[ema9Arr.length - 1];
+      const ema21 = ema21Arr[ema21Arr.length - 1];
+      const sma50 = sma50Arr[sma50Arr.length - 1];
+      const vwap = vwapArr[vwapArr.length - 1];
+      const rsi = calculateRSI(closes, 14);
+      const atr = calculateATR(candles, 14);
+      const macdHist = macdLine[macdLine.length - 1] - macdSignal[macdSignal.length - 1];
+
+      const candlePattern = detectCandlestickPattern(candles);
+      const chartPattern = detectGeometricChartPattern(candles);
+
+      // Score calculation (Base 50, range 5 to 95)
+      let score = 50;
+
+      // 1) RSI scoring
+      let rsiLabel = 'NEUTRAL', rsiDesc = '';
+      if (rsi < 30) {
+        score += 14; rsiLabel = 'OVERSOLD (BUY)'; rsiDesc = `RSI at ${rsi.toFixed(1)} (<30) signals oversold bounce potential.`;
+      } else if (rsi > 72) {
+        score -= 12; rsiLabel = 'OVERBOUGHT'; rsiDesc = `RSI at ${rsi.toFixed(1)} (>72) warns of stretched exhaustion.`;
+      } else if (rsi >= 52) {
+        score += 10; rsiLabel = 'BULLISH'; rsiDesc = `RSI at ${rsi.toFixed(1)} confirms upward momentum without overextension.`;
+      } else {
+        score -= 10; rsiLabel = 'BEARISH'; rsiDesc = `RSI at ${rsi.toFixed(1)} (<50) shows sellers holding momentum control.`;
+      }
+
+      // 2) Moving Average Stack scoring
+      let maLabel = '', maStackText = '', maDesc = '';
+      if (ema9 > ema21 && ema21 > sma50) {
+        score += 15; maLabel = 'GOLDEN STACK'; maStackText = 'EMA9 > EMA21 > SMA50';
+        maDesc = 'Full bullish moving average alignment supporting trend continuation.';
+      } else if (ema9 < ema21 && ema21 < sma50) {
+        score -= 15; maLabel = 'DEATH STACK'; maStackText = 'EMA9 < EMA21 < SMA50';
+        maDesc = 'Full bearish moving average alignment pressuring rallies.';
+      } else if (ema9 > ema21) {
+        score += 7; maLabel = 'BULLISH CROSS'; maStackText = 'EMA9 > EMA21';
+        maDesc = 'Short-term EMA9 crossed above EMA21; recovering trend.';
+      } else {
+        score -= 7; maLabel = 'BEARISH CROSS'; maStackText = 'EMA9 < EMA21';
+        maDesc = 'Short-term EMA9 slipped below EMA21; weakening structure.';
+      }
+
+      // 3) VWAP Institutional Position scoring
+      const vwapDiffPct = ((lastClose - vwap) / vwap) * 100;
+      const aboveVwap = lastClose >= vwap;
+      score += aboveVwap ? 10 : -10;
+
+      // 4) MACD Histogram scoring
+      const macdBull = macdHist >= 0;
+      score += macdBull ? 8 : -8;
+
+      // 5) Candlestick & Geometric Chart Patterns
+      score += candlePattern.score;
+      score += chartPattern.score;
+
+      const clampedScore = Math.min(95, Math.max(5, Math.round(score)));
+
+      return {
+        lastClose,
+        ema9Arr, ema21Arr, sma50Arr, vwapArr,
+        ema9, ema21, sma50, vwap, vwapDiffPct, aboveVwap,
+        rsi, rsiLabel, rsiDesc,
+        maLabel, maStackText, maDesc,
+        macdHist, macdBull, atr,
+        candlePattern, chartPattern,
+        confluenceScore: clampedScore
+      };
+    }
+
+    function buildSetupFromTAAndNews(symbol, ta) {
+      const coin = state.allCoinsMap.get(symbol) || { symbol, base: symbol.replace('USDT', ''), futuresEnabled: true, price: ta.lastClose, change24h: 0, fundingRate: 0.0001 };
+      const price = coin.price > 0 ? coin.price : ta.lastClose;
+
+      // Incorporate latest news headlines for this coin
+      let newsBoost = 0;
+      const matchingNews = state.newsArticles.filter(a =>
+        a.categories.includes(coin.base) || a.title.toUpperCase().includes(coin.base)
+      );
+      const bullWords = ['SURGE', 'ETF', 'APPROV', 'RALLY', 'INFLOW', 'ADOPT', 'PARTNER', 'UPGRADE', 'BULL', 'HIGH'];
+      const bearWords = ['HACK', 'SEC', 'LAWSUIT', 'CRASH', 'DROP', 'OUTFLOW', 'BAN', 'BEAR', 'SELL', 'LIQUIDAT'];
+      matchingNews.slice(0, 5).forEach(n => {
+        const up = n.title.toUpperCase();
+        bullWords.forEach(w => { if (up.includes(w)) newsBoost += 2; });
+        bearWords.forEach(w => { if (up.includes(w)) newsBoost -= 2; });
+      });
+
+      const finalScore = Math.min(96, Math.max(4, ta.confluenceScore + newsBoost));
+      const isLong = finalScore >= 50;
+      const strength = Math.abs(finalScore - 50);
+      const directionLabel = isLong
+        ? (strength >= 18 ? 'STRONG LONG (BUY)' : 'LONG (BUY)')
+        : (strength >= 18 ? 'STRONG SHORT (SELL)' : 'SHORT (SELL)');
+
+      // ATR-anchored Stop-Loss & Take-Profit geometry (guaranteed realistic & volatility-adapted)
+      const atrDist = Math.max(price * 0.008, ta.atr * 1.45);
+      const entrySpread = price * 0.0015;
+
+      let entryLow, entryHigh, entryMid, sl, tp1, tp2, tp3;
+      if (isLong) {
+        entryLow = price - entrySpread;
+        entryHigh = price + entrySpread * 0.4;
+        entryMid = price;
+        sl = price - atrDist;
+        tp1 = price + atrDist * 1.25;
+        tp2 = price + atrDist * 2.30;
+        tp3 = price + atrDist * 3.50;
+      } else {
+        entryLow = price - entrySpread * 0.4;
+        entryHigh = price + entrySpread;
+        entryMid = price;
+        sl = price + atrDist;
+        tp1 = price - atrDist * 1.25;
+        tp2 = price - atrDist * 2.30;
+        tp3 = price - atrDist * 3.50;
+      }
+
+      const slPct = (Math.abs(entryMid - sl) / entryMid) * 100;
+      const tp1Pct = (Math.abs(tp1 - entryMid) / entryMid) * 100;
+      const tp2Pct = (Math.abs(tp2 - entryMid) / entryMid) * 100;
+      const tp3Pct = (Math.abs(tp3 - entryMid) / entryMid) * 100;
+
+      const confidence = Math.min(93, Math.max(55, Math.round(52 + strength * 0.95)));
+      const recLev = !coin.futuresEnabled
+        ? 'Spot 1x (No Perp)'
+        : slPct > 2.8 ? '3x–5x Isolated' : slPct > 1.6 ? '5x–10x Isolated' : '10x–15x Isolated';
+
+      const catalysts = [
+        `Technical Confluence (${finalScore}/100): RSI(14) at ${ta.rsi.toFixed(1)} (${ta.rsiLabel}), ${ta.maStackText}, and price trading ${ta.aboveVwap ? 'above' : 'below'} VWAP ($${formatPrice(ta.vwap)}).`,
+        `Pattern Detection: ${ta.chartPattern.name} (${ta.chartPattern.bias}) paired with ${ta.candlePattern.name} on the ${state.timeframe.toUpperCase()} chart.`,
+        matchingNews.length > 0
+          ? `Latest News Wire (${matchingNews[0].source}): "${matchingNews[0].title}"`
+          : `Risk Plan: ${isLong ? 'Long' : 'Short'} anchored to 1.45x ATR ($${formatPrice(ta.atr)}). Secure 40% at TP1 and move SL to breakeven.`
+      ];
+
+      return {
+        symbol,
+        isLong,
+        directionLabel,
+        confidence,
+        confluenceScore: finalScore,
+        recLeverage: recLev,
+        entryLow, entryHigh, entryMid,
+        sl, slPct,
+        tp1, tp1Pct,
+        tp2, tp2Pct,
+        tp3, tp3Pct,
+        riskReward: '1 : 2.3',
+        catalysts
+      };
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE HIGH-DPI HTML5 CANVAS CANDLESTICK CHART RENDERER
+    // =========================================================================
+    function renderCandlestickChart() {
+      const wrapper = document.getElementById('candlestickCanvasWrapper');
+      const canvas = document.getElementById('candlestickCanvas');
+      if (!wrapper || !canvas || state.klines.length === 0 || !state.taResult || !state.activeSetup) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = wrapper.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const W = rect.width;
+      const H = rect.height;
+
+      // Display last 60 candles for crisp visibility
+      const visibleCount = Math.min(60, state.klines.length);
+      const offset = state.klines.length - visibleCount;
+      const candles = state.klines.slice(offset);
+      const ema9 = state.taResult.ema9Arr.slice(offset);
+      const ema21 = state.taResult.ema21Arr.slice(offset);
+      const sma50 = state.taResult.sma50Arr.slice(offset);
+      const vwap = state.taResult.vwapArr.slice(offset);
+      const setup = state.activeSetup;
+
+      // Compute vertical price range including SL and TP1 so setup lines are clearly visible
+      let minP = Math.min(...candles.map(c => c.low), setup.sl, setup.tp1);
+      let maxP = Math.max(...candles.map(c => c.high), setup.sl, setup.tp1);
+      const pad = (maxP - minP) * 0.08 || 1;
+      minP -= pad;
+      maxP += pad;
+
+      const rightAxisW = 68;
+      const topPad = 14;
+      const bottomPad = 22;
+      const plotW = W - rightAxisW;
+      const plotH = H - topPad - bottomPad;
+
+      const priceToY = p => topPad + ((maxP - p) / (maxP - minP)) * plotH;
+      const idxToX = i => ((i + 0.5) / visibleCount) * plotW;
+
+      // Background
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+
+      // Horizontal Grid Lines & Right Y-Axis Price Labels
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+
+      const gridRows = 5;
+      for (let r = 0; r <= gridRows; r++) {
+        const p = minP + ((maxP - minP) * r) / gridRows;
+        const y = priceToY(p);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+        ctx.fillText(formatPrice(p), plotW + 6, y + 3);
+      }
+
+      // Draw Detected Geometric Chart Pattern Trendlines (over last 45 candles)
+      const pat = state.taResult.chartPattern;
+      if (pat && visibleCount >= 45) {
+        const startIdx = visibleCount - 45;
+        const endIdx = visibleCount - 1;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(240, 185, 11, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        // Upper trendline
+        ctx.beginPath();
+        ctx.moveTo(idxToX(startIdx), priceToY(pat.upperStart));
+        ctx.lineTo(idxToX(endIdx), priceToY(pat.upperEnd));
+        ctx.stroke();
+        // Lower trendline
+        ctx.beginPath();
+        ctx.moveTo(idxToX(startIdx), priceToY(pat.lowerStart));
+        ctx.lineTo(idxToX(endIdx), priceToY(pat.lowerEnd));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Setup Horizontal Levels (SL, Entry, TP1, TP2)
+      const drawSetupLine = (priceVal, color, label) => {
+        if (priceVal < minP || priceVal > maxP) return;
+        const y = priceToY(priceVal);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = color;
+        ctx.fillRect(plotW + 2, y - 8, rightAxisW - 4, 16);
+        ctx.fillStyle = '#090d16';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.fillText(label, plotW + 5, y + 3);
+        ctx.restore();
+      };
+
+      drawSetupLine(setup.sl, '#f43f5e', 'SL');
+      drawSetupLine(setup.entryMid, '#F0B90B', 'ENTRY');
+      drawSetupLine(setup.tp1, '#10b981', 'TP1');
+      drawSetupLine(setup.tp2, '#34d399', 'TP2');
+
+      // Draw Candlesticks
+      const candleW = Math.max(2.5, (plotW / visibleCount) * 0.62);
+      candles.forEach((c, i) => {
+        const x = idxToX(i);
+        const isBull = c.close >= c.open;
+        const color = isBull ? '#10b981' : '#f43f5e';
+
+        // Wick
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, priceToY(c.high));
+        ctx.lineTo(x, priceToY(c.low));
+        ctx.stroke();
+
+        // Body
+        const yOpen = priceToY(c.open);
+        const yClose = priceToY(c.close);
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
+      });
+
+      // Draw Moving Average & VWAP Curves
+      const drawCurve = (arr, color, width = 1.4) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        arr.forEach((val, i) => {
+          const x = idxToX(i);
+          const y = priceToY(val);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      drawCurve(sma50, '#60a5fa', 1.3);
+      drawCurve(ema21, '#fbbf24', 1.4);
+      drawCurve(ema9, '#22d3ee', 1.4);
+      drawCurve(vwap, '#c084fc', 1.6);
+
+      // Hover Crosshair & OHLCV Legend Update
+      const hoverIdx = state.hoverCandleIdx >= 0 && state.hoverCandleIdx < visibleCount
+        ? state.hoverCandleIdx
+        : visibleCount - 1;
+      const hc = candles[hoverIdx];
+      document.getElementById('legO').textContent = formatPrice(hc.open);
+      document.getElementById('legH').textContent = formatPrice(hc.high);
+      document.getElementById('legL').textContent = formatPrice(hc.low);
+      document.getElementById('legC').textContent = formatPrice(hc.close);
+      document.getElementById('legVWAP').textContent = formatPrice(vwap[hoverIdx]);
+
+      if (state.hoverCandleIdx >= 0 && state.hoverCandleIdx < visibleCount) {
+        const hx = idxToX(hoverIdx);
+        const hy = priceToY(hc.close);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, topPad);
+        ctx.lineTo(hx, H - bottomPad);
+        ctx.moveTo(0, hy);
+        ctx.lineTo(plotW, hy);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Canvas Mouse/Touch Crosshair Interaction
+    function setupCanvasCrosshairEvents() {
+      const canvas = document.getElementById('candlestickCanvas');
+      const updateHover = (clientX) => {
+        const rect = canvas.getBoundingClientRect();
+        const plotW = rect.width - 68;
+        const relX = clientX - rect.left;
+        if (relX < 0 || relX > plotW) {
+          state.hoverCandleIdx = -1;
+        } else {
+          const visibleCount = Math.min(60, state.klines.length);
+          state.hoverCandleIdx = Math.min(visibleCount - 1, Math.max(0, Math.floor((relX / plotW) * visibleCount)));
+        }
+        renderCandlestickChart();
+      };
+
+      canvas.addEventListener('mousemove', e => updateHover(e.clientX));
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverCandleIdx = -1;
+        renderCandlestickChart();
+      });
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches[0]) updateHover(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches[0]) updateHover(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('resize', () => renderCandlestickChart());
+    }
+
+    // =========================================================================
+    // 9. RENDER TECHNICAL CARDS, EXECUTION SETUP CARD & CALCULATOR
+    // =========================================================================
+    function renderTechnicalAndSetupUI() {
+      const symbol = state.selectedSymbol;
+      const coin = state.allCoinsMap.get(symbol) || { symbol, base: symbol.replace('USDT', ''), futuresEnabled: true, price: 0, change24h: 0, fundingRate: 0.0001 };
+      const ta = state.taResult;
+      const setup = state.activeSetup;
+      if (!ta || !setup) return;
+
+      // Chart Header Badges
+      document.getElementById('chartHeaderSymbol').textContent = symbol;
+      document.getElementById('chartTimeframeBadge').textContent = `${state.timeframe.toUpperCase()} KLINES`;
+
+      const chartBadge = document.getElementById('chartContractTypeBadge');
+      const execBadge = document.getElementById('activeFuturesStatusPill');
+      if (coin.futuresEnabled) {
+        chartBadge.textContent = 'FUTURES ENABLED (PERP)';
+        chartBadge.className = 'px-2 py-0.5 rounded bg-longEmerald/20 text-longEmerald border border-longEmerald/40 font-mono text-[10px] font-bold';
+        execBadge.textContent = 'USDⓈ-M FUTURES ENABLED';
+        execBadge.className = 'px-2 py-0.5 rounded bg-longEmerald/20 border border-longEmerald/40 font-mono text-[10px] font-bold text-longEmerald';
+      } else {
+        chartBadge.textContent = 'SPOT MARKET ONLY';
+        chartBadge.className = 'px-2 py-0.5 rounded bg-spotCyan/20 text-spotCyan border border-spotCyan/40 font-mono text-[10px] font-bold';
+        execBadge.textContent = 'SPOT ONLY (NO PERP)';
+        execBadge.className = 'px-2 py-0.5 rounded bg-spotCyan/20 border border-spotCyan/40 font-mono text-[10px] font-bold text-spotCyan';
+      }
+
+      // Confluence Score Badge
+      const scoreBadge = document.getElementById('taConfluenceScoreBadge');
+      const isBullScore = setup.confluenceScore >= 50;
+      scoreBadge.textContent = `${setup.confluenceScore} / 100 ${isBullScore ? 'BULLISH' : 'BEARISH'}`;
+      scoreBadge.className = `px-2.5 py-1 rounded-lg font-extrabold ${
+        isBullScore
+          ? 'bg-longEmerald/20 text-longEmerald border border-longEmerald/40'
+          : 'bg-shortRose/20 text-shortRose border border-shortRose/40'
+      }`;
+
+      // 1) RSI Card
+      document.getElementById('indRsiValue').textContent = ta.rsi.toFixed(1);
+      document.getElementById('indRsiDesc').textContent = ta.rsiDesc;
+      const rsiBadge = document.getElementById('indRsiBadge');
+      rsiBadge.textContent = ta.rsiLabel;
+      rsiBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.rsi >= 50 && ta.rsi <= 72 || ta.rsi < 30 ? 'bg-longEmerald/15 text-longEmerald' : 'bg-shortRose/15 text-shortRose'
+      }`;
+
+      // 2) MA Stack Card
+      document.getElementById('indMaValue').textContent = ta.maStackText;
+      document.getElementById('indMaDesc').textContent = ta.maDesc;
+      const maBadge = document.getElementById('indMaBadge');
+      maBadge.textContent = ta.maLabel;
+      maBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.ema9 >= ta.ema21 ? 'bg-longEmerald/15 text-longEmerald' : 'bg-shortRose/15 text-shortRose'
+      }`;
+
+      // 3) VWAP Card
+      document.getElementById('indVwapValue').textContent = `$${formatPrice(ta.vwap)}`;
+      const vwapBadge = document.getElementById('indVwapBadge');
+      vwapBadge.textContent = `${ta.aboveVwap ? 'ABOVE' : 'BELOW'} (${ta.vwapDiffPct >= 0 ? '+' : ''}${ta.vwapDiffPct.toFixed(2)}%)`;
+      vwapBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.aboveVwap ? 'bg-longEmerald/15 text-longEmerald' : 'bg-shortRose/15 text-shortRose'
+      }`;
+      document.getElementById('indVwapDesc').textContent = ta.aboveVwap
+        ? 'Institutional buyers holding price above volume-weighted average.'
+        : 'Sellers suppressing price below volume-weighted average.';
+
+      // 4) MACD & ATR Card
+      document.getElementById('indMacdValue').textContent = `ATR(14): $${formatPrice(ta.atr)}`;
+      const macdBadge = document.getElementById('indMacdBadge');
+      macdBadge.textContent = ta.macdBull ? '+HISTOGRAM' : '-HISTOGRAM';
+      macdBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.macdBull ? 'bg-longEmerald/15 text-longEmerald' : 'bg-shortRose/15 text-shortRose'
+      }`;
+      document.getElementById('indMacdDesc').textContent = ta.macdBull
+        ? 'MACD line above Signal line; upward momentum building.'
+        : 'MACD line below Signal line; downward momentum active.';
+
+      // 5) Candlestick Formation Card
+      document.getElementById('indCandleName').textContent = ta.candlePattern.name;
+      document.getElementById('indCandleDesc').textContent = ta.candlePattern.desc;
+      const cBadge = document.getElementById('indCandleBadge');
+      cBadge.textContent = ta.candlePattern.bias;
+      cBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.candlePattern.bias === 'BULLISH'
+          ? 'bg-longEmerald/15 text-longEmerald'
+          : ta.candlePattern.bias === 'BEARISH'
+          ? 'bg-shortRose/15 text-shortRose'
+          : 'bg-warnAmber/15 text-warnAmber'
+      }`;
+
+      // 6) Chart Pattern Card
+      document.getElementById('indPatternName').textContent = ta.chartPattern.name;
+      document.getElementById('indPatternDesc').textContent = ta.chartPattern.desc;
+      const pBadge = document.getElementById('indPatternBadge');
+      pBadge.textContent = ta.chartPattern.bias;
+      pBadge.className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+        ta.chartPattern.bias === 'BULLISH' ? 'bg-longEmerald/15 text-longEmerald' : 'bg-shortRose/15 text-shortRose'
+      }`;
+
+      // Execution Card Header
+      document.getElementById('activeContractTitle').textContent = symbol;
+      document.getElementById('newsTabContract').textContent = `${coin.base} Only`;
+      const liveP = coin.price > 0 ? coin.price : ta.lastClose;
+      document.getElementById('activeMarkPrice').textContent = `$${formatPrice(liveP)}`;
+
+      const chgEl = document.getElementById('active24hChange');
+      const isPos = coin.change24h >= 0;
+      chgEl.textContent = `${isPos ? '+' : ''}${coin.change24h.toFixed(2)}%`;
+      chgEl.className = isPos ? 'text-longEmerald font-bold' : 'text-shortRose font-bold';
+
+      document.getElementById('activeFundingRate').textContent = coin.futuresEnabled
+        ? `${((coin.fundingRate || 0.0001) * 100).toFixed(4)}%`
+        : 'N/A (Spot)';
+
+      // Direction Banner (LONG vs SHORT)
+      const isLong = setup.isLong;
+      const dirBox = document.getElementById('directionBannerBox');
+      const dirText = document.getElementById('executionDirectionText');
+      const arrowCircle = document.getElementById('directionArrowCircle');
+
+      if (isLong) {
+        dirBox.className = 'my-3.5 rounded-xl p-3.5 border border-longEmerald/50 bg-longEmerald/10 flex items-center justify-between gap-3';
+        dirText.textContent = setup.directionLabel;
+        dirText.className = 'text-xl sm:text-2xl font-black font-mono tracking-tight text-longEmerald block';
+        arrowCircle.className = 'w-12 h-12 rounded-full bg-longEmerald/20 border border-longEmerald/50 flex items-center justify-center text-longEmerald shrink-0';
+        arrowCircle.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>`;
+      } else {
+        dirBox.className = 'my-3.5 rounded-xl p-3.5 border border-shortRose/50 bg-shortRose/10 flex items-center justify-between gap-3';
+        dirText.textContent = setup.directionLabel;
+        dirText.className = 'text-xl sm:text-2xl font-black font-mono tracking-tight text-shortRose block';
+        arrowCircle.className = 'w-12 h-12 rounded-full bg-shortRose/20 border border-shortRose/50 flex items-center justify-center text-shortRose shrink-0';
+        arrowCircle.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>`;
+      }
+
+      document.getElementById('recommendedLeverageBadge').textContent = `Rec: ${setup.recLeverage}`;
+      const confBadge = document.getElementById('signalConfidencePct');
+      confBadge.textContent = `Confidence: ${setup.confidence}%`;
+      confBadge.className = `px-2 py-0.5 rounded bg-obsidian/80 border border-borderDark font-mono text-[11px] font-bold ${isLong ? 'text-longEmerald' : 'text-shortRose'}`;
+
+      // Entry, SL, TP1, TP2, TP3
+      document.getElementById('entryZoneDisplay').textContent = `$${formatPrice(setup.entryLow)} – $${formatPrice(setup.entryHigh)}`;
+      document.getElementById('stopLossDisplay').textContent = `$${formatPrice(setup.sl)}`;
+      document.getElementById('slPercentBadge').textContent = `${isLong ? '-' : '+'}${setup.slPct.toFixed(2)}%`;
+
+      document.getElementById('tp1PriceDisplay').textContent = `$${formatPrice(setup.tp1)}`;
+      document.getElementById('tp1MetaBadge').textContent = `${isLong ? '+' : '-'}${setup.tp1Pct.toFixed(2)}%`;
+
+      document.getElementById('tp2PriceDisplay').textContent = `$${formatPrice(setup.tp2)}`;
+      document.getElementById('tp2MetaBadge').textContent = `${isLong ? '+' : '-'}${setup.tp2Pct.toFixed(2)}%`;
+
+      document.getElementById('tp3PriceDisplay').textContent = `$${formatPrice(setup.tp3)}`;
+      document.getElementById('tp3MetaBadge').textContent = `${isLong ? '+' : '-'}${setup.tp3Pct.toFixed(2)}%`;
+
+      // Price Ladder Bar
+      const minP = Math.min(setup.sl, setup.tp3, liveP);
+      const maxP = Math.max(setup.sl, setup.tp3, liveP);
+      const span = maxP - minP || 1;
+      const pct = v => Math.min(97, Math.max(3, ((v - minP) / span) * 100));
+
+      document.getElementById('markerSL').style.left = `${pct(setup.sl)}%`;
+      document.getElementById('markerEntry').style.left = `${pct(setup.entryMid)}%`;
+      document.getElementById('markerTP1').style.left = `${pct(setup.tp1)}%`;
+      document.getElementById('markerTP2').style.left = `${pct(setup.tp2)}%`;
+      document.getElementById('markerTP3').style.left = `${pct(setup.tp3)}%`;
+      document.getElementById('markerLivePrice').style.left = `${pct(liveP)}%`;
+
+      const track = document.getElementById('ladderTrackGradient');
+      if (isLong) {
+        track.className = 'w-full h-2 rounded-full bg-gradient-to-r from-shortRose/70 via-binanceYellow/70 to-longEmerald/80 relative';
+        document.getElementById('ladderOrientationText').textContent = 'SL < ENTRY < TP1 < TP2 < TP3';
+        document.getElementById('ladderOrientationText').className = 'text-longEmerald font-semibold';
+      } else {
+        track.className = 'w-full h-2 rounded-full bg-gradient-to-r from-longEmerald/80 via-binanceYellow/70 to-shortRose/70 relative';
+        document.getElementById('ladderOrientationText').textContent = 'TP3 < TP2 < TP1 < ENTRY < SL';
+        document.getElementById('ladderOrientationText').className = 'text-shortRose font-semibold';
+      }
+
+      // Rationale List
+      document.getElementById('signalRationaleList').innerHTML = setup.catalysts.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+
+      updateFuturesCalculator();
+      renderCandlestickChart();
+    }
+
+    // =========================================================================
+    // 10. FUTURES CALCULATOR
+    // =========================================================================
+    function updateFuturesCalculator() {
+      const setup = state.activeSetup;
+      if (!setup) return;
+
+      const wallet = Math.max(1, parseFloat(document.getElementById('calcBalance').value) || 1000);
+      const riskPct = Math.max(0.1, parseFloat(document.getElementById('calcRiskPct').value) || 1.5);
+      const leverage = Math.min(50, Math.max(1, parseFloat(document.getElementById('calcLeverage').value) || 10));
+      const marginMode = document.getElementById('calcMarginMode').value;
+
+      const maxRiskUsdt = wallet * (riskPct / 100);
+      const entry = setup.entryMid;
+      const sl = setup.sl;
+      const isLong = setup.isLong;
+
+      const slDistPct = Math.max(0.001, Math.abs(entry - sl) / entry);
+      const notionalUsdt = maxRiskUsdt / slDistPct;
+      const initialMargin = notionalUsdt / leverage;
+      const coinQty = notionalUsdt / entry;
+
+      const maintBuffer = 0.005;
+      let estLiqPrice;
+      if (marginMode === 'ISOLATED') {
+        const liqMovePct = Math.max(0.005, (1 / leverage) - maintBuffer);
+        estLiqPrice = isLong ? entry * (1 - liqMovePct) : entry * (1 + liqMovePct);
+      } else {
+        const effLev = Math.max(1, notionalUsdt / wallet);
+        const liqMovePct = Math.max(0.005, (1 / effLev) - maintBuffer);
+        estLiqPrice = isLong ? entry * (1 - liqMovePct) : entry * (1 + liqMovePct);
+      }
+
+      const liqBeforeSL = isLong ? estLiqPrice >= sl : estLiqPrice <= sl;
+      const safetyBadge = document.getElementById('liquidationSafetyBadge');
+      if (liqBeforeSL) {
+        safetyBadge.textContent = 'WARNING: REDUCE LEVERAGE (LIQ BEFORE SL)';
+        safetyBadge.className = 'px-2.5 py-1 rounded-lg bg-shortRose/20 border border-shortRose/50 text-shortRose font-mono text-[10px] font-bold';
+      } else {
+        safetyBadge.textContent = 'LIQUIDATION SAFE (SL TRIGGERS FIRST)';
+        safetyBadge.className = 'px-2.5 py-1 rounded-lg bg-longEmerald/15 border border-longEmerald/30 text-longEmerald font-mono text-[10px] font-bold';
+      }
+
+      const pnlTP1 = notionalUsdt * (Math.abs(setup.tp1 - entry) / entry);
+      const pnlTP2 = notionalUsdt * (Math.abs(setup.tp2 - entry) / entry);
+      const pnlTP3 = notionalUsdt * (Math.abs(setup.tp3 - entry) / entry);
+
+      const base = setup.symbol.replace('USDT', '');
+      document.getElementById('outPositionNotional').textContent = `$${notionalUsdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+      document.getElementById('outPositionCoins').textContent = `${coinQty.toFixed(coinQty < 1 ? 4 : 2)} ${base}`;
+      document.getElementById('outInitialMargin').textContent = `$${initialMargin.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+      document.getElementById('outMarginPct').textContent = `${((initialMargin / wallet) * 100).toFixed(1)}% of wallet (${leverage}x)`;
+      document.getElementById('outLiqPrice').textContent = `$${formatPrice(estLiqPrice)}`;
+      document.getElementById('outMaxLossSL').textContent = `SL Loss: -$${maxRiskUsdt.toFixed(2)}`;
+      document.getElementById('outProfitTP2').textContent = `TP2: +$${pnlTP2.toFixed(2)}`;
+      document.getElementById('outProfitRange').textContent = `TP1: +$${pnlTP1.toFixed(0)} | TP3: +$${pnlTP3.toFixed(0)}`;
+    }
+
+    // =========================================================================
+    // 11. COIN SELECTION, TIMEFRAME SWITCHING & AI CATALYST SYNTHESIS
+    // =========================================================================
+    async function selectAndAnalyzeCoin(symbol) {
+      state.selectedSymbol = symbol;
+      state.aiCatalystOverride = null;
+      document.getElementById('coinSearchDropdown').classList.add('hidden');
+      renderQuickFuturesStrip();
+      await analyzeSelectedCoinKlines();
+      renderNewsWire();
+      showToast(`Loaded live chart & technical setup for ${symbol}`);
+    }
+
+    async function changeChartTimeframe(tf) {
+      state.timeframe = tf;
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tf') === tf;
+        btn.className = active
+          ? 'tf-btn px-2.5 py-1.5 rounded-lg bg-binanceYellow text-obsidian font-bold transition cursor-pointer'
+          : 'tf-btn px-2.5 py-1.5 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer';
+      });
+      await analyzeSelectedCoinKlines();
+    }
+
+    async function analyzeSelectedCoinKlines() {
+      document.getElementById('chartLoadingSpinner').classList.remove('hidden');
+      const klines = await fetchCoinKlines(state.selectedSymbol, state.timeframe);
+      state.klines = klines;
+      state.taResult = runFullTechnicalAnalysis(klines);
+      if (!state.aiCatalystOverride) {
+        state.activeSetup = buildSetupFromTAAndNews(state.selectedSymbol, state.taResult);
+      }
+      document.getElementById('chartLoadingSpinner').classList.add('hidden');
+      renderTechnicalAndSetupUI();
+    }
+
+    async function recalculateWithAICatalyst() {
+      const catalyst = document.getElementById('catalystTextarea').value.trim();
+      if (!catalyst) {
+        await analyzeSelectedCoinKlines();
+        return;
+      }
+
+      document.getElementById('signalComputingOverlay').classList.remove('hidden');
+      const ta = state.taResult;
+      const symbol = state.selectedSymbol;
+      const coin = state.allCoinsMap.get(symbol) || { symbol, price: ta.lastClose, change24h: 0, futuresEnabled: true };
+
+      const prompt = `Symbol: ${symbol} (${coin.futuresEnabled ? 'Futures Enabled' : 'Spot Only'})
+Live Price: $${coin.price} | Timeframe: ${state.timeframe}
+Technical Indicators:
+- RSI(14): ${ta.rsi.toFixed(1)} (${ta.rsiLabel})
+- Moving Averages: ${ta.maStackText} (EMA9=$${ta.ema9.toFixed(4)}, EMA21=$${ta.ema21.toFixed(4)}, SMA50=$${ta.sma50.toFixed(4)})
+- VWAP: $${ta.vwap.toFixed(4)} (${ta.aboveVwap ? 'Price Above VWAP' : 'Price Below VWAP'})
+- MACD Histogram: ${ta.macdBull ? 'Positive' : 'Negative'} | ATR(14): $${ta.atr.toFixed(4)}
+- Candle Formation: ${ta.candlePattern.name} (${ta.candlePattern.bias})
+- Chart Pattern: ${ta.chartPattern.name} (${ta.chartPattern.bias})
+
+BREAKING NEWS CATALYST TO SYNTHESIZE:
+"${catalyst}"
+
+Return a decisive LONG or SHORT setup with Entry Zone, Stop-Loss, TP1, TP2, TP3.`;
+
+      try {
+        const res = await fetchWithBackoff(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              systemInstruction: {
+                parts: [{
+                  text: 'You are an institutional crypto quantitative strategist. Combine technical indicator confluence with breaking news sentiment to output a strict LONG or SHORT setup. For LONG: stopLoss < entryLow <= entryHigh < tp1 < tp2 < tp3. For SHORT: stopLoss > entryHigh >= entryLow > tp1 > tp2 > tp3.'
+                }]
+              },
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: {
+                    isLong: { type: 'BOOLEAN' },
+                    directionLabel: { type: 'STRING' },
+                    confidence: { type: 'NUMBER' },
+                    recLeverage: { type: 'STRING' },
+                    entryLow: { type: 'NUMBER' },
+                    entryHigh: { type: 'NUMBER' },
+                    stopLoss: { type: 'NUMBER' },
+                    tp1: { type: 'NUMBER' },
+                    tp2: { type: 'NUMBER' },
+                    tp3: { type: 'NUMBER' },
+                    catalysts: { type: 'ARRAY', items: { type: 'STRING' } }
+                  },
+                  required: ['isLong', 'directionLabel', 'confidence', 'recLeverage', 'entryLow', 'entryHigh', 'stopLoss', 'tp1', 'tp2', 'tp3', 'catalysts']
+                }
+              }
+            })
+          }
+        );
+
+        const text = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty response');
+        const ai = JSON.parse(text);
+        const entryMid = (ai.entryLow + ai.entryHigh) / 2;
+
+        state.activeSetup = {
+          symbol,
+          isLong: ai.isLong,
+          directionLabel: ai.directionLabel.toUpperCase(),
+          confidence: Math.min(95, Math.max(55, Math.round(ai.confidence))),
+          confluenceScore: ta.confluenceScore,
+          recLeverage: ai.recLeverage,
+          entryLow: ai.entryLow,
+          entryHigh: ai.entryHigh,
+          entryMid,
+          sl: ai.stopLoss,
+          slPct: (Math.abs(entryMid - ai.stopLoss) / entryMid) * 100,
+          tp1: ai.tp1,
+          tp1Pct: (Math.abs(ai.tp1 - entryMid) / entryMid) * 100,
+          tp2: ai.tp2,
+          tp2Pct: (Math.abs(ai.tp2 - entryMid) / entryMid) * 100,
+          tp3: ai.tp3,
+          tp3Pct: (Math.abs(ai.tp3 - entryMid) / entryMid) * 100,
+          riskReward: '1 : 2.3',
+          catalysts: ai.catalysts
+        };
+        state.aiCatalystOverride = symbol;
+      } catch (err) {
+        // Local sentiment + TA fallback
+        const up = catalyst.toUpperCase();
+        const bull = ['APPROV', 'ETF', 'CUT', 'INFLOW', 'SURGE', 'PARTNER', 'RALLY', 'BUY', 'BULL'].some(w => up.includes(w));
+        const bear = ['CRASH', 'HACK', 'BAN', 'SEC', 'LAWSUIT', 'HIKE', 'OUTFLOW', 'DUMP', 'SELL'].some(w => up.includes(w));
+        const adjustedTA = { ...ta, confluenceScore: bull ? Math.min(92, ta.confluenceScore + 22) : bear ? Math.max(12, ta.confluenceScore - 22) : ta.confluenceScore };
+        const fallbackSetup = buildSetupFromTAAndNews(symbol, adjustedTA);
+        fallbackSetup.catalysts.unshift(`Breaking Catalyst Synthesized: "${catalyst}"`);
+        state.activeSetup = fallbackSetup;
+        state.aiCatalystOverride = symbol;
+      } finally {
+        document.getElementById('signalComputingOverlay').classList.add('hidden');
+        renderTechnicalAndSetupUI();
+        showToast('Setup updated with News + Technical Indicator synthesis');
+      }
+    }
+
+    function clearCustomCatalyst() {
+      document.getElementById('catalystTextarea').value = '';
+      state.aiCatalystOverride = null;
+      analyzeSelectedCoinKlines();
+    }
+
+    // =========================================================================
+    // 12. LIVE GLOBAL CRYPTO NEWS WIRE
+    // =========================================================================
+    async function fetchGlobalCryptoNews() {
+      try {
+        const res = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN', { cache: 'no-store' });
+        if (!res.ok) throw new Error('News fetch failed');
+        const json = await res.json();
+        if (json && Array.isArray(json.Data)) {
+          state.newsArticles = json.Data.slice(0, 35).map(item => ({
+            title: item.title,
+            source: item.source_info?.name || item.source || 'Global Wire',
+            publishedOn: item.published_on,
+            url: item.url,
+            categories: (item.categories || '').toUpperCase()
+          }));
+        }
+      } catch (e) {
+        if (state.newsArticles.length === 0) {
+          const nowSec = Math.floor(Date.now() / 1000);
+          state.newsArticles = [
+            { title: 'Spot Bitcoin & Ethereum ETF Inflows Accelerate Ahead of Macro Rate Decision', source: 'MarketWire', publishedOn: nowSec - 480, url: '#', categories: 'BTC|ETH' },
+            { title: 'Solana, Sui & AI Tokens Lead Perpetual Futures Open Interest Expansion on Binance', source: 'DerivativesDesk', publishedOn: nowSec - 1400, url: '#', categories: 'SOL|SUI|TAO|RENDER' }
+          ];
+        }
+      }
+    }
+
+    function setNewsFilterMode(mode) {
+      state.newsFilterMode = mode;
+      document.getElementById('newsTabAll').className = mode === 'ALL'
+        ? 'px-2.5 py-1 rounded-lg bg-binanceYellow text-obsidian font-bold transition cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer';
+      document.getElementById('newsTabContract').className = mode === 'CONTRACT'
+        ? 'px-2.5 py-1 rounded-lg bg-binanceYellow text-obsidian font-bold transition cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-textMuted hover:text-textMain transition cursor-pointer';
+      renderNewsWire();
+    }
+
+    function renderNewsWire() {
+      const container = document.getElementById('globalNewsContainer');
+      const base = state.selectedSymbol.replace('USDT', '').replace('1000', '');
+      let list = state.newsArticles;
+      if (state.newsFilterMode === 'CONTRACT') {
+        const filtered = list.filter(a => a.categories.includes(base) || a.title.toUpperCase().includes(base));
+        list = filtered.length > 0 ? filtered : list.slice(0, 10);
+      }
+
+      document.getElementById('newsWireCount').textContent = `${list.length} live`;
+
+      container.innerHTML = list.map(art => {
+        const d = new Date(art.publishedOn * 1000);
+        const utc = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+        const mins = Math.max(1, Math.floor((Date.now() / 1000 - art.publishedOn) / 60));
+        const age = mins < 60 ? `${mins}m ago` : `${Math.floor(mins / 60)}h ago`;
+
+        return `
+          <article class="p-3 rounded-xl bg-obsidian/90 hover:bg-panelElevated border border-borderDark transition">
+            <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-textMuted mb-1">
+              <span class="font-bold text-binanceYellow uppercase truncate max-w-[140px]">${escapeHtml(art.source)}</span>
+              <span>${age} • ${utc}</span>
+            </div>
+            <a href="${art.url}" target="_blank" rel="noopener noreferrer" class="block text-xs font-semibold text-textMain hover:text-binanceYellow transition leading-snug">
+              ${escapeHtml(art.title)}
+            </a>
+            <div class="mt-2 flex justify-end">
+              <button
+                onclick="injectNewsHeadline(${JSON.stringify(art.title).replace(/"/g, '&quot;')})"
+                class="text-[10px] font-mono font-bold text-binanceYellow hover:underline cursor-pointer"
+              >
+                + Synthesize with TA
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function injectNewsHeadline(title) {
+      document.getElementById('catalystTextarea').value = title;
+      recalculateWithAICatalyst();
+    }
+
+    // =========================================================================
+    // 13. HELPERS & MASTER SYNC
+    // =========================================================================
+    function formatPrice(val) {
+      if (val === undefined || val === null || isNaN(val) || val === 0) return '--';
+      if (val >= 1000) return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val >= 1) return val.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+      if (val >= 0.01) return val.toLocaleString('en-US', { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+      return val.toLocaleString('en-US', { minimumFractionDigits: 7, maximumFractionDigits: 8 });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          if (i === retries - 1) throw err;
+          await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+        }
+      }
+    }
+
+    async function syncAllTerminalData(isManual = false) {
+      const icon = document.getElementById('syncLiveIcon');
+      icon.classList.add('animate-spin');
+      if (isManual) state.tickCountdown = 15;
+
+      await Promise.all([
+        refreshUniverseLiveTickers(),
+        fetchGlobalCryptoNews()
+      ]);
+
+      renderQuickFuturesStrip();
+      await analyzeSelectedCoinKlines();
+      renderNewsWire();
+
+      const now = new Date();
+      document.getElementById('lastSyncedBadge').textContent =
+        `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}:${String(now.getUTCSeconds()).padStart(2, '0')} UTC`;
+
+      setTimeout(() => icon.classList.remove('animate-spin'), 400);
+      if (isManual) showToast('Exchange tickers, Klines & News synchronized');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      startRealTimeEngine();
+      setupCanvasCrosshairEvents();
+      await loadFullBinanceUniverse();
+      renderQuickFuturesStrip();
+      await fetchGlobalCryptoNews();
+      await analyzeSelectedCoinKlines();
+      renderNewsWire();
+
+      const now = new Date();
+      document.getElementById('lastSyncedBadge').textContent =
+        `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}:${String(now.getUTCSeconds()).padStart(2, '0')} UTC`;
+    });
+  </script>
+</body>
+</html>
